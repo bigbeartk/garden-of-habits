@@ -39,6 +39,23 @@ describe('PlantScene', () => {
     render(<SkyBackground time="evening"><span>x</span></SkyBackground>);
     expect(screen.getByTestId('sky')).toHaveAttribute('data-time', 'evening');
   });
+
+  it.each(['morning', 'noon', 'afternoon'] as const)('trời %s chuyển động nhẹ: mây trôi, mặt trời toả sáng', (time) => {
+    const { container } = render(<SkyBackground time={time} />);
+    const clouds = container.querySelectorAll('.sky__cloud');
+    expect(clouds.length).toBeGreaterThan(0);
+    expect(container.querySelector('.sky__sun-halo')).not.toBeNull();
+    // mỗi đám mây trôi một nhịp riêng, không đồng loạt
+    const rhythms = new Set([...clouds].map((c) => (c as SVGGElement).style.animationDuration));
+    expect(rhythms.size).toBe(clouds.length);
+  });
+
+  it('trời tối: trăng bồng bềnh, sao nhấp nháy lệch nhịp', () => {
+    const { container } = render(<SkyBackground time="evening" />);
+    expect(container.querySelector('.sky__moon')).not.toBeNull();
+    const delays = new Set([...container.querySelectorAll('.sky__star')].map((s) => (s as SVGElement).style.animationDelay));
+    expect(delays.size).toBeGreaterThan(1);
+  });
 });
 
 describe('PlantScene hiệu ứng đổi màu cây dùng bộ lọc SVG (Safari không áp filter CSS lên <g> trong SVG)', () => {

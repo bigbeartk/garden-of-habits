@@ -14,6 +14,28 @@
 .sky__decor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sky__content { position: relative; height: 100%; }
 .sky__star { animation: special-twinkle 2.2s ease-in-out infinite; }
+/* Trời chuyển động nhẹ: mây trôi qua lại, quầng mặt trời "thở", trăng bồng bềnh */
+.sky__cloud { animation: sky-drift 22s ease-in-out infinite alternate; }
+.sky__sun-halo {
+  opacity: 0.25; transform-box: fill-box; transform-origin: center;
+  animation: sky-breathe 5s ease-in-out infinite;
+}
+.sky__moon { animation: sky-bob 7s ease-in-out infinite; }
+@keyframes sky-drift {
+  from { transform: translateX(-14px); }
+  to { transform: translateX(14px); }
+}
+@keyframes sky-breathe {
+  0%, 100% { opacity: 0.18; transform: scale(0.92); }
+  50% { opacity: 0.38; transform: scale(1.06); }
+}
+@keyframes sky-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky__cloud, .sky__sun-halo, .sky__moon, .sky__star { animation: none !important; }
+}
 @keyframes special-twinkle {
   0%, 100% { opacity: 0.3; }
   50% { opacity: 1; }
