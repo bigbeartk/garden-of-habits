@@ -29,6 +29,11 @@ describe('platform (Android / Capacitor)', () => {
     expect(platform.isNative()).toBe(true);
   });
 
+  it('platformKind = native, luôn standalone', () => {
+    expect(platform.platformKind()).toBe('native');
+    expect(platform.isStandalone()).toBe(true);
+  });
+
   it('shareFile ghi file vào cache (base64) rồi mở menu Chia sẻ của Android', async () => {
     await platform.shareFile(new File(['{"a":1}'], 'b.json', { type: 'application/json' }));
     expect(writeFile).toHaveBeenCalledWith({ path: 'b.json', data: btoa('{"a":1}'), directory: 'CACHE' });

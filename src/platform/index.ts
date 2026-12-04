@@ -9,6 +9,35 @@ import { bytesToBase64 } from '../db/backup';
 export const isNative = (): boolean => Capacitor.isNativePlatform();
 
 /**
+ * Ba bản dùng chung mã nguồn: app Android (`native`), PWA trên Android (`android`), PWA trên iPhone/iPad (`ios`);
+ * mở trên máy tính là `desktop`. Màn hình chỉ dùng để đổi chữ / ẩn hiện.
+ */
+export type PlatformKind = 'native' | 'android' | 'ios' | 'desktop';
+
+export function platformKind(): PlatformKind {
+  if (isNative()) return 'native';
+  const ua = navigator.userAgent;
+  // iPadOS 13+ báo UA của Mac: phân biệt bằng màn cảm ứng
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/.test(ua)) return 'android';
+  return 'desktop';
+}
+
+/** Đang chạy như app cài sẵn (PWA mở từ màn hình chính, hoặc app native)? */
+export function isStandalone(): boolean {
+  if (isNative()) return true;
+  if ((navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
+  return typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
+}
+
+/** Nên nhắc cất file sao lưu vào đâu. */
+export function backupHint(kind: PlatformKind): 'drive' | 'icloud' | 'files' {
+  if (kind === 'ios') return 'icloud';
+  if (kind === 'desktop') return 'files';
+  return 'drive';
+}
+
+/**
  * Đưa file cho người dùng cất đi.
  * - Android: ghi vào bộ nhớ đệm của app rồi mở menu Chia sẻ (Drive, Tệp, Zalo…).
  * - Web: menu Chia sẻ của iOS; Safari chặn (NotAllowedError) hoặc không hỗ trợ thì tải xuống.
