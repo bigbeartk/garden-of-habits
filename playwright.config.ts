@@ -15,9 +15,10 @@ const iphone = (name: string, width: number, height: number, top: number, bottom
     ? { ...devices['iPhone 13'], viewport: { width, height }, defaultBrowserType: 'chromium', browserName: 'chromium', channel }
     : { ...devices['iPhone 13'], viewport: { width, height } },
 });
-const android = (name: string, width: number, height: number, top: number, bottom: number): Project => ({
+// `android-pixel` chạy thêm android-pwa.spec.ts (PWA trên Chrome Android); các máy Android khác chỉ chạy layout
+const android = (name: string, width: number, height: number, top: number, bottom: number, extra = false): Project => ({
   name,
-  testMatch: /layout\.spec\.ts/,
+  testMatch: extra ? /(layout|android-pwa)\.spec\.ts/ : /layout\.spec\.ts/,
   metadata: { safeArea: { top, bottom } },
   use: { ...devices['Pixel 7'], viewport: { width, height }, ...(channel ? { channel } : {}) },
 });
@@ -38,8 +39,8 @@ export default defineConfig({
   },
   projects: [
     channel
-      ? { name: 'iphone-13-chrome', metadata: { safeArea: { top: 47, bottom: 34 } }, use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium', browserName: 'chromium', channel } }
-      : { name: 'iphone-13', metadata: { safeArea: { top: 47, bottom: 34 } }, use: { ...devices['iPhone 13'] } },
+      ? { name: 'iphone-13-chrome', testIgnore: /android-pwa\.spec\.ts/, metadata: { safeArea: { top: 47, bottom: 34 } }, use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium', browserName: 'chromium', channel } }
+      : { name: 'iphone-13', testIgnore: /android-pwa\.spec\.ts/, metadata: { safeArea: { top: 47, bottom: 34 } }, use: { ...devices['iPhone 13'] } },
     iphone('iphone-se', 375, 667, 20, 0),
     iphone('iphone-13-mini', 375, 812, 50, 34),
     iphone('iphone-16-pro', 393, 852, 59, 34),
@@ -47,7 +48,7 @@ export default defineConfig({
     iphone('iphone-13-landscape', 844, 390, 0, 21),
     android('android-small', 360, 640, 24, 0),
     android('android-galaxy', 360, 780, 32, 24),
-    android('android-pixel', 412, 915, 32, 24),
+    android('android-pixel', 412, 915, 32, 24, true),
     android('android-fold', 344, 882, 32, 24),
   ],
 });

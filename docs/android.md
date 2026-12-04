@@ -3,6 +3,31 @@
 App Android là **cùng mã nguồn** với PWA (`src/`), được Capacitor đóng gói thành APK. Thêm tính năng
 một lần là có ở cả PWA lẫn app; chỉ cần build lại APK.
 
+## Ba bản dùng chung mã nguồn
+
+| Bản | Cài thế nào | `platformKind()` | Khác biệt |
+|---|---|---|---|
+| **PWA iOS** | Safari → Chia sẻ → Thêm vào MH chính | `ios` | hướng dẫn cài theo Safari, nhắc lưu sao lưu vào iCloud / Tệp |
+| **PWA Android** | Chrome → ⋮ → Thêm vào màn hình chính, hoặc nút **Cài app ngay** trong *Hướng dẫn cài app* (`beforeinstallprompt`) | `android` | hướng dẫn theo Chrome; Back của Android lùi từng lớp nhờ mục lịch sử "lính gác"; nhắc Google Drive |
+| **App Android** | APK (Capacitor) | `native` | không có hướng dẫn cài; Back qua plugin `@capacitor/app`; chia sẻ file qua Filesystem + Share |
+
+Cùng một link PWA (`https://bigbeartk.github.io/garden-of-habits/`) phục vụ cả iOS lẫn Android; phân biệt lúc chạy
+bằng `platformKind()` trong `src/platform/index.ts` (chỗ duy nhất được đọc UA / `display-mode` / lịch sử cho Back).
+Phiên bản trong Cài đặt ghi `· PWA iOS`, `· PWA Android` hoặc `· Android`.
+
+**Back trong PWA Android:** PWA không có lịch sử nên mặc định Back thoát app ngay. `onHardwareBack` đẩy một mục
+`{ goh: 'back' }`; Back làm nó bật ra (`popstate`) → lùi lớp trên cùng (`handleBack`) rồi đẩy lại. Hết lớp thì
+`exitApp()` gọi `history.back()`: trong tab Chrome là rời trang; PWA đã cài thì về mục gốc và **Back thêm lần nữa**
+Android mới đóng app (trang web không tự đóng được PWA).
+
+### Checklist soát tay PWA Android (máy thật, Chrome)
+
+- Mở link bằng Chrome → Cài đặt → *Hướng dẫn cài app*: bước Chrome, nút **Cài app ngay** hiện (nếu Chrome cho cài) → cài được, icon chậu cây trên màn hình chính.
+- Mở từ icon: không có thanh địa chỉ; *Hướng dẫn cài app* ghi "App đã được cài"; phiên bản ghi `· PWA Android`.
+- Back / vuốt Back: đóng bảng → đóng màn con → về Lịch → (2 lần) thoát app; không thoát khi đang mở bảng.
+- Sao lưu: menu Chia sẻ của Android mở, lưu được vào Google Drive; câu nhắc ghi Google Drive.
+- Tắt mạng rồi mở lại: app chạy offline. Push bản mới → mở lại app thì nhận bản mới.
+
 ## Lấy APK để cài thử
 
 1. Push `main` → GitHub Actions chạy job `android` (song song với deploy PWA).
@@ -55,9 +80,9 @@ chọn Tiếng Việt, thoát hẳn rồi mở lại vẫn tiếng Việt; nút 
   - Android 15+ (tràn viền): đầu màn Hôm nay / nút X của bảng không nằm dưới thanh trạng thái;
   - bàn phím: thêm việc ở buổi Tối, ô gõ vẫn thấy được.
 
-## Chuyển dữ liệu giữa PWA và app
+## Chuyển dữ liệu giữa các bản
 
-Hai bên có kho dữ liệu riêng. Dùng **Cài đặt → Sao lưu dữ liệu** ở bên cũ, rồi **Khôi phục từ file**
+Ba bản (PWA Safari, PWA Chrome, app Android) mỗi bên một kho dữ liệu riêng. Dùng **Cài đặt → Sao lưu dữ liệu** ở bên cũ, rồi **Khôi phục từ file**
 ở bên mới (định dạng sao lưu giống hệt nhau). Trên Android, sao lưu mở menu Chia sẻ: chọn Google Drive / Tệp.
 
 ## Build trên máy (tuỳ chọn)

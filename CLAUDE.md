@@ -1,6 +1,6 @@
 # Garden of Habits (trước đây: Chậu Cây Chibi)
 
-PWA todo cho iPhone, có phần "nuôi cây": mỗi việc làm xong là một lần tưới cây, cây lớn qua 4 giai đoạn, có lịch dễ thương lưu lại cây của từng ngày.
+Todo nuôi cây, **ba bản dùng chung mã nguồn**: **PWA iOS** (Safari), **PWA Android** (Chrome, cùng link PWA) và **app Android** (Capacitor). Có phần "nuôi cây": mỗi việc làm xong là một lần tưới cây, cây lớn qua 4 giai đoạn, có lịch dễ thương lưu lại cây của từng ngày.
 - Chạy offline, không cần tài khoản, không lên App Store.
 - Người dùng chính là vợ của chủ repo, dùng **iPhone 13** (390×844, Safari / PWA cài ra màn hình chính).
 - Giao diện **song ngữ Việt / Anh** (`src/i18n/`, spec `docs/superpowers/specs/2026-10-06-bilingual-design.md`). Người dùng chính dùng tiếng Việt; tiếng Anh để chuẩn bị lên Google Play.
@@ -13,6 +13,7 @@ PWA todo cho iPhone, có phần "nuôi cây": mỗi việc làm xong là một l
 - Spec gốc: `docs/superpowers/specs/2026-10-02-chibi-plant-todo-design.md`; kế hoạch: `docs/superpowers/plans/2026-10-02-chibi-plant-todo.md`. Bản CLAUDE.md đầy đủ trước khi rút gọn: `docs/archive/CLAUDE-2026-10-11-full.md`.
 - Deploy: push `main` lên https://github.com/bigbeartk/garden-of-habits, GitHub Actions chạy test, build rồi đăng lên https://bigbeartk.github.io/garden-of-habits/
 - **App Android** (Capacitor) dùng chung mã nguồn: cùng lần push, job `android` build APK (artifact của run). Xem mục *Android* và `docs/android.md`.
+- **PWA Android** không có build riêng: cùng link GitHub Pages, phân biệt lúc chạy bằng `platformKind()` (`'native' | 'android' | 'ios' | 'desktop'`, `src/platform`). Bảng khác biệt 3 bản + checklist soát tay: `docs/android.md`.
 
 ## Lệnh
 
@@ -61,15 +62,15 @@ PWA todo cho iPhone, có phần "nuôi cây": mỗi việc làm xong là một l
 ## Android (Capacitor)
 
 - **Mọi tính năng chỉ viết một lần trong `src/`**, PWA và app Android cùng dùng. Không fork giao diện cho Android.
-- Cái gì khác nhau giữa trình duyệt và app native thì **chỉ nằm trong `src/platform/index.ts`** (chỗ duy nhất gọi `isNative()` / plugin `@capacitor/*`, import động để PWA không phải tải): `shareFile` (Android: ghi cache bằng Filesystem rồi Share; huỷ → `AbortError`), `openExternal`, `onAppResume` (thêm sự kiện `resume`), `onHardwareBack`, `exitApp`, `setupNativeShell`. Màn hình chỉ được hỏi `isNative()` để ẩn/đổi chữ (vd. ẩn `Hướng dẫn cài app`, phiên bản ghi `· Android`, nhắc lưu "Google Drive" thay "iCloud").
+- Cái gì khác nhau giữa các bản (PWA iOS / PWA Android / app native) thì **chỉ nằm trong `src/platform/index.ts`** (`platformKind()`, `isStandalone()`, `backupHint()`, cài một chạm `captureInstallPrompt`/`onInstallAvailable`/`promptInstall`; màn hình chỉ hỏi `platformKind()` để đổi chữ, vd. bước cài Chrome/Safari, nhãn phiên bản `· PWA Android`) (chỗ duy nhất gọi `isNative()` / plugin `@capacitor/*`, import động để PWA không phải tải): `shareFile` (Android: ghi cache bằng Filesystem rồi Share; huỷ → `AbortError`), `openExternal`, `onAppResume` (thêm sự kiện `resume`), `onHardwareBack`, `exitApp`, `setupNativeShell`. Màn hình chỉ được hỏi `isNative()` để ẩn/đổi chữ (vd. ẩn `Hướng dẫn cài app`, phiên bản ghi `· Android`, nhắc lưu "Google Drive" thay "iCloud").
 - Native không đăng ký service worker, không gọi `storage.persist()` (`main.tsx`).
-- **Nút Back của Android** (`src/app/back.ts`): màn/bảng đang mở đăng ký `useBackHandler(active, fn, layer)`, lớp `tab < screen < form < sheet`; Back gọi lớp cao nhất, hết thì thoát app. Đã đăng ký: `BottomSheet` (mọi bảng), menu nổi, `LanguagePicker` (`sheet`), ngày tương lai, màn Mẫu, form mẫu, màn Nhắc việc (+ dòng thêm/sửa việc nhắc), màn quản lý thói quen (`screen`), form thói quen (`form`), màn dáng cây, tab khác Lịch → Lịch. **Thêm màn con / bảng / chế độ sửa mới thì nhớ đăng ký**, nếu không Back nhảy qua nó.
+- **Nút Back của Android** (`src/app/back.ts`; app: plugin `@capacitor/app`; **PWA Android**: mục lịch sử lính gác `{ goh: 'back' }` + `popstate`, hết lớp thì `history.back()`, PWA đã cài cần Back thêm lần nữa mới thoát): màn/bảng đang mở đăng ký `useBackHandler(active, fn, layer)`, lớp `tab < screen < form < sheet`; Back gọi lớp cao nhất, hết thì thoát app. Đã đăng ký: `BottomSheet` (mọi bảng), menu nổi, `LanguagePicker` (`sheet`), ngày tương lai, màn Mẫu, form mẫu, màn Nhắc việc (+ dòng thêm/sửa việc nhắc), màn quản lý thói quen (`screen`), form thói quen (`form`), màn dáng cây, tab khác Lịch → Lịch. **Thêm màn con / bảng / chế độ sửa mới thì nhớ đăng ký**, nếu không Back nhảy qua nó.
 - **Safe-area:** Android 15+ luôn tràn viền; SystemBars của Capacitor (`capacitor.config.ts`, `insetsHandling: 'css'`) bơm biến `--safe-area-inset-*`. Trong CSS **luôn viết `var(--safe-area-inset-x, env(safe-area-inset-x))`**, không viết `env()` trần (WebView cũ trả 0).
 - `appId` `io.github.bigbeartk.gardenofhabits` không đổi được sau khi lên Play. Thư mục `android/` được commit (trừ file sinh ra); web build được `cap sync` chép vào lúc build, không commit.
 - Job CI `android` chạy **Node 22** (Capacitor CLI 8 đòi Node ≥ 22); job PWA vẫn Node 20.
 - APK phải luôn ký **cùng một khoá** (secrets `ANDROID_KEYSTORE_*`), nếu không cài đè không được → gỡ app = mất dữ liệu. Chưa có secret thì CI chỉ build APK debug.
 - Dữ liệu PWA và app tách riêng; chuyển qua Sao lưu / Khôi phục (định dạng giống hệt).
-- Chưa có E2E trên Android: soát tay trên máy thật theo checklist trong `docs/android.md` khi đổi `src/platform` hoặc bố cục.
+- App Android chưa có E2E: soát tay trên máy thật theo checklist trong `docs/android.md` khi đổi `src/platform` hoặc bố cục. **PWA Android** có `tests/e2e/android-pwa.spec.ts` (chỉ chạy ở project `android-pixel`, Chromium + UA Pixel 7: bước cài Chrome, Back, nhãn phiên bản).
 
 ## Kiến trúc
 
