@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
-import { backupHint, exitApp, isNative, isStandalone, onAppResume, onHardwareBack, platformKind } from '../../../src/platform';
+import {
+  backupHint, captureInstallPrompt, exitApp, isNative, isStandalone, onAppResume, onHardwareBack, onInstallAvailable, platformKind, promptInstall,
+} from '../../../src/platform';
 
 describe('platform (web / PWA)', () => {
   it('isNative = false trong trình duyệt', () => {
@@ -145,6 +147,56 @@ describe('nút Back trong PWA Android (lính gác lịch sử)', () => {
     exitApp();
     expect(push).not.toHaveBeenCalled();
     expect(backSpy).not.toHaveBeenCalled();
+    off();
+  });
+});
+
+describe('cài một chạm (beforeinstallprompt của Chrome)', () => {
+  function fireInstallPrompt(outcome: 'accepted' | 'dismissed' = 'accepted') {
+    const e = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: vi.fn(async () => {}),
+      userChoice: Promise.resolve({ outcome, platform: 'web' }),
+    });
+    window.dispatchEvent(e);
+    return e;
+  }
+  beforeAll(() => captureInstallPrompt());
+  afterEach(() => window.dispatchEvent(new Event('appinstalled'))); // xoá sự kiện cất giữa các test
+
+  it('không có sự kiện → unavailable', async () => {
+    const cb = vi.fn();
+    const off = onInstallAvailable(cb);
+    expect(cb).toHaveBeenLastCalledWith(false);
+    expect(await promptInstall()).toBe('unavailable');
+    off();
+  });
+
+  it('sự kiện bắn trước khi đăng ký vẫn được nhận', () => {
+    const e = fireInstallPrompt();
+    expect(e.defaultPrevented).toBe(true); // chặn băng rôn mặc định của Chrome
+    const cb = vi.fn();
+    const off = onInstallAvailable(cb);
+    expect(cb).toHaveBeenLastCalledWith(true);
+    off();
+  });
+
+  it('appinstalled → cb(false)', () => {
+    fireInstallPrompt();
+    const cb = vi.fn();
+    const off = onInstallAvailable(cb);
+    window.dispatchEvent(new Event('appinstalled'));
+    expect(cb).toHaveBeenLastCalledWith(false);
+    off();
+  });
+
+  it('promptInstall trả outcome rồi hết dùng được (lần 2 → unavailable)', async () => {
+    const e = fireInstallPrompt('dismissed');
+    const cb = vi.fn();
+    const off = onInstallAvailable(cb);
+    expect(await promptInstall()).toBe('dismissed');
+    expect(e.prompt).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenLastCalledWith(false);
+    expect(await promptInstall()).toBe('unavailable');
     off();
   });
 });

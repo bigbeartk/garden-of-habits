@@ -10,12 +10,13 @@ import '@fontsource/quicksand/700.css';
 import './app/theme.css';
 import { App } from './app/App';
 import { I18nProvider } from './i18n/I18nProvider';
-import { isNative, setupNativeShell } from './platform';
+import { captureInstallPrompt, isNative, setupNativeShell } from './platform';
 
 if (isNative()) {
   // App Android: mọi file đã đóng gói trong APK, không cần service worker; bản mới = cài APK mới.
   void setupNativeShell();
 } else {
+  captureInstallPrompt(); // trước khi React vẽ: Chrome có thể bắn beforeinstallprompt rất sớm
   // Kiểm tra bản mới mỗi khi quay lại app (PWA trên iPhone thường chỉ được "tiếp tục", không tải lại),
   // và định kỳ 30 phút; autoUpdate sẽ tự tải lại trang khi bản mới sẵn sàng.
   registerSW({

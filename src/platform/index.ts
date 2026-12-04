@@ -153,6 +153,48 @@ function nativeListener(event: 'resume' | 'backButton', cb: () => void): () => v
   };
 }
 
+/**
+ * Cài một chạm: Chrome (Android, máy tính) bắn `beforeinstallprompt` khi trang cài được.
+ * Bắt thật sớm (trước khi React vẽ, Chrome có thể bắn ngay khi tải trang) rồi cất lại để
+ * bảng Hướng dẫn cài app hiện nút "Cài app ngay". Safari không có sự kiện này.
+ */
+interface InstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+let installEvent: InstallPromptEvent | null = null;
+const installSubs = new Set<(available: boolean) => void>();
+const setInstallEvent = (e: InstallPromptEvent | null) => {
+  installEvent = e;
+  for (const cb of installSubs) cb(e !== null);
+};
+
+export function captureInstallPrompt(): void {
+  if (isNative()) return;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    setInstallEvent(e as InstallPromptEvent);
+  });
+  window.addEventListener('appinstalled', () => setInstallEvent(null));
+}
+
+/** Gọi `cb` ngay với trạng thái hiện tại, rồi mỗi khi đổi. Trả về hàm huỷ. */
+export function onInstallAvailable(cb: (available: boolean) => void): () => void {
+  installSubs.add(cb);
+  cb(installEvent !== null);
+  return () => {
+    installSubs.delete(cb);
+  };
+}
+
+export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
+  const e = installEvent;
+  if (!e) return 'unavailable';
+  setInstallEvent(null); // mỗi sự kiện chỉ dùng được một lần
+  await e.prompt();
+  return (await e.userChoice).outcome;
+}
+
 /** Khung app native: ẩn màn chờ khi React đã vẽ (thanh hệ thống cấu hình ở capacitor.config.ts). */
 export async function setupNativeShell(): Promise<void> {
   if (!isNative()) return;
