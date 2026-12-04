@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import { SettingsScreen } from '../../../src/screens/SettingsScreen';
 import { createBackup, serializeBackup } from '../../../src/db/backup';
 import { getSetting, setSetting } from '../../../src/db/settings';
@@ -84,7 +84,9 @@ describe('SettingsScreen thứ tự thẻ', () => {
     expect(heads).not.toContain('Cài app lên màn hình chính');
   });
 
-  it('nút dấu hỏi ở hàng tiêu đề mở bảng hướng dẫn cài app', async () => {
+  it('nút dấu hỏi ở hàng tiêu đề mở bảng hướng dẫn cài app (iPhone: bước Safari)', async () => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', configurable: true });
+    onTestFinished(() => { delete (navigator as unknown as Record<string, unknown>).userAgent; });
     const { deps } = makeDeps(new Date(2026, 9, 2, 10, 0), CATALOG);
     const user = userEvent.setup();
     renderWithDeps(<SettingsScreen />, deps);

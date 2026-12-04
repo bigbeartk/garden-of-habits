@@ -246,8 +246,8 @@ export const en: Messages = {
     neverBackedUp: "You haven't backed up yet.",
     backupNow: '💾 Back up data',
     restoreFromFile: '📂 Restore from file',
-    backupCreated: (name, native) =>
-      `Created ${name} ✓ ${native ? 'Remember to save it to Google Drive or Files.' : 'Remember to save it to Files or iCloud Drive.'}`,
+    backupCreated: (name, hint) =>
+      `Created ${name} ✓ ${{ drive: 'Remember to save it to Google Drive or Files.', icloud: 'Remember to save it to Files or iCloud Drive.', files: 'Remember to keep the file somewhere safe.' }[hint]}`,
     backupFailed: (msg) => `Backup failed: ${msg}`,
     restored: (days, templates) => `Restored ${days} ${days === 1 ? 'day' : 'days'} and ${templates} ${templates === 1 ? 'template' : 'templates'} ✓`,
     restoreFailed: (msg) => `Restore failed — your current data is unchanged. ${msg}`,
@@ -257,6 +257,7 @@ export const en: Messages = {
     replace: 'Replace everything',
     replaceConfirm: 'Yes, replace',
     version: 'Version',
+    platformTag: { native: ' · Android', android: ' · PWA Android', ios: ' · PWA iOS', desktop: '' },
     reset: {
       button: '🗑 Delete all data',
       title: 'Delete all data?',
@@ -272,14 +273,22 @@ export const en: Messages = {
   },
   install: {
     title: 'Install the app on your Home Screen',
-    steps: [
+    stepsIos: [
       ['Open this page in ', ['Safari'], ' on your iPhone.'],
       ['Tap the ', ['Share'], ' button (the square with an up arrow).'],
       ['Choose ', ['Add to Home Screen'], ' → ', ['Add'], '.'],
       ['From now on, open the app from the plant pot icon — it works offline too.'],
     ],
+    stepsAndroid: [
+      ['Open this page in ', ['Chrome'], ' on your Android phone.'],
+      ['Tap ', ['⋮'], ' in the top right corner.'],
+      ['Choose ', ['Add to Home screen'], ' (or ', ['Install app'], ') → ', ['Install'], '.'],
+      ['From now on, open the app from the plant pot icon — it works offline too.'],
+    ],
+    installNow: 'Install now',
+    installed: 'The app is installed on this device 🌱',
     persisted: 'Your data is stored persistently on this device 🌱',
-    notPersisted: "Install the app on your Home Screen so Safari doesn't delete your data.",
+    notPersisted: "Install the app on your Home Screen so the browser doesn't delete your data.",
   },
   templates: {
     title: 'Task templates',

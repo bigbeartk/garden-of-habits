@@ -81,3 +81,6 @@
 /* "Theo hình nền": đĩa nét đứt cho biết icon tự đổi theo nền */
 .icon-picker__option.is-auto .icon-picker__disc { border-style: dashed; }
 .icon-picker__label { text-align: center; }
+/* bảng Hướng dẫn cài app: nút cài một chạm (Chrome) / dòng đã cài */
+.settings__install-now { display: block; width: 100%; margin: 4px 0 8px; }
+.settings__installed { font-weight: 700; margin: 4px 0 8px; }

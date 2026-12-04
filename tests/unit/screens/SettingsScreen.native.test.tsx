@@ -9,6 +9,8 @@ const openExternal = vi.fn(async (_url: string) => {});
 vi.mock('../../../src/platform', async (orig) => ({
   ...(await orig<typeof import('../../../src/platform')>()),
   isNative: () => true,
+  platformKind: () => 'native',
+  isStandalone: () => true,
   openExternal: (url: string) => openExternal(url),
 }));
 vi.mock('../../../src/db/share', () => ({ shareOrDownload: vi.fn().mockResolvedValue(undefined) }));

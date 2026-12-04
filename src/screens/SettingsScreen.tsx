@@ -18,7 +18,7 @@ import {
 import { getSetting, setSetting } from '../db/settings';
 import { shareOrDownload } from '../db/share';
 import { listTemplates } from '../domain/templateService';
-import { isNative } from '../platform';
+import { backupHint, isStandalone, onInstallAvailable, platformKind, promptInstall } from '../platform';
 import { TemplatesScreen } from './TemplatesScreen';
 import { useI18n } from '../i18n/I18nProvider';
 import { dateTime, shortDateTime } from '../i18n/fmt';
@@ -41,8 +41,13 @@ export function SettingsScreen() {
   const [showTemplates, setShowTemplates] = useState(false);
   /** bảng xác nhận xoá toàn bộ dữ liệu */
   const [showReset, setShowReset] = useState(false);
+  /** bản nào trong ba bản: app Android (`native`), PWA Android, PWA iOS (hoặc máy tính) */
+  const kind = platformKind();
   /** app Android: đã là app cài sẵn, không cần hướng dẫn "Thêm vào MH chính" */
-  const native = isNative();
+  const native = kind === 'native';
+  /** Chrome cho cài một chạm (beforeinstallprompt); Safari không có */
+  const [installable, setInstallable] = useState(false);
+  useEffect(() => (native ? undefined : onInstallAvailable(setInstallable)), [native]);
   const defaultTemplate = useLiveQuery(async () => (await listTemplates(deps.db)).find((t) => t.isDefault) ?? null, [deps.db]);
 
   useEffect(() => {
@@ -59,7 +64,7 @@ export function SettingsScreen() {
       const file = new File([serializeBackup(await createBackup(deps.db, now.getTime()))], name, { type: 'application/json' });
       await shareOrDownload(file);
       await setSetting(deps.db, 'lastBackupAt', now.getTime());
-      setStatus(t.settings.backupCreated(name, native));
+      setStatus(t.settings.backupCreated(name, backupHint(kind)));
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
       setError(t.settings.backupFailed(errorText(e, t)));
@@ -192,10 +197,19 @@ export function SettingsScreen() {
 
       <BottomSheet open={showInstall && !native} title={t.install.title} onClose={() => setShowInstall(false)}>
         <ol className="settings__steps">
-          {t.install.steps.map((parts, i) => (
+          {(kind === 'ios' ? t.install.stepsIos : t.install.stepsAndroid).map((parts, i) => (
             <li key={i}>{parts.map((p, j) => (typeof p === 'string' ? p : <b key={j}>{p[0]}</b>))}</li>
           ))}
         </ol>
+        {isStandalone() ? (
+          <p className="settings__installed">{t.install.installed}</p>
+        ) : (
+          installable && (
+            <button type="button" className="btn btn--primary settings__install-now" onClick={() => void promptInstall()}>
+              {t.install.installNow}
+            </button>
+          )
+        )}
         <p className="muted">
           {persisted === true && t.install.persisted}
           {persisted === false && t.install.notPersisted}
@@ -204,7 +218,7 @@ export function SettingsScreen() {
 
       <p className="muted settings__version" data-testid="app-version">
         {t.settings.version} {__APP_VERSION__} · {shortDateTime(lang, new Date(__BUILD_TIME__).getTime())}
-        {native && ' · Android'}
+        {t.settings.platformTag[kind]}
       </p>
     </section>
   );

@@ -257,8 +257,8 @@ export const vi = {
     neverBackedUp: 'Bạn chưa sao lưu lần nào.',
     backupNow: '💾 Sao lưu dữ liệu',
     restoreFromFile: '📂 Khôi phục từ file',
-    backupCreated: (name: string, native: boolean) =>
-      `Đã tạo file ${name} ✓ ${native ? 'Nhớ lưu vào Google Drive hoặc Tệp nhé.' : 'Nhớ lưu vào Tệp hoặc iCloud Drive nhé.'}`,
+    backupCreated: (name: string, hint: 'drive' | 'icloud' | 'files') =>
+      `Đã tạo file ${name} ✓ ${{ drive: 'Nhớ lưu vào Google Drive hoặc Tệp nhé.', icloud: 'Nhớ lưu vào Tệp hoặc iCloud Drive nhé.', files: 'Nhớ cất file vào chỗ an toàn nhé.' }[hint]}`,
     backupFailed: (msg: string) => `Không sao lưu được: ${msg}`,
     restored: (days: number, templates: number) => `Đã khôi phục ${days} ngày và ${templates} mẫu ✓`,
     restoreFailed: (msg: string) => `Khôi phục thất bại, dữ liệu hiện tại vẫn được giữ nguyên. ${msg}`,
@@ -268,6 +268,8 @@ export const vi = {
     replace: 'Thay thế toàn bộ',
     replaceConfirm: 'Chắc chắn thay thế',
     version: 'Phiên bản',
+    /** ghi sau số phiên bản: bản nào trong ba bản (app Android, PWA Android, PWA iOS) */
+    platformTag: { native: ' · Android', android: ' · PWA Android', ios: ' · PWA iOS', desktop: '' },
     reset: {
       button: '🗑 Xoá toàn bộ dữ liệu',
       title: 'Xoá toàn bộ dữ liệu?',
@@ -284,14 +286,22 @@ export const vi = {
   install: {
     title: 'Cài app lên màn hình chính',
     /** mỗi bước là các đoạn; đoạn dạng [chữ] được in đậm */
-    steps: [
+    stepsIos: [
       ['Mở trang này bằng ', ['Safari'], ' trên iPhone.'],
       ['Bấm nút ', ['Chia sẻ'], ' (ô vuông có mũi tên lên).'],
       ['Chọn ', ['Thêm vào MH chính'], ' → ', ['Thêm'], '.'],
       ['Từ giờ mở app bằng biểu tượng chậu cây — dùng được cả khi không có mạng.'],
     ] as (string | [string])[][],
+    stepsAndroid: [
+      ['Mở trang này bằng ', ['Chrome'], ' trên điện thoại Android.'],
+      ['Bấm ', ['⋮'], ' ở góc phải trên.'],
+      ['Chọn ', ['Thêm vào màn hình chính'], ' (hoặc ', ['Cài đặt ứng dụng'], ') → ', ['Cài đặt'], '.'],
+      ['Từ giờ mở app bằng biểu tượng chậu cây — dùng được cả khi không có mạng.'],
+    ] as (string | [string])[][],
+    installNow: 'Cài app ngay',
+    installed: 'App đã được cài trên máy này 🌱',
     persisted: 'Dữ liệu đang được lưu bền vững trên máy 🌱',
-    notPersisted: 'Hãy cài app lên màn hình chính để dữ liệu không bị Safari tự xoá.',
+    notPersisted: 'Hãy cài app lên màn hình chính để dữ liệu không bị trình duyệt tự xoá.',
   },
   templates: {
     title: 'Mẫu việc cần làm',
