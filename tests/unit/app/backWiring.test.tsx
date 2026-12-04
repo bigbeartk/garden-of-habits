@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { App } from '../../../src/app/App';
@@ -73,5 +73,49 @@ describe('nút Back của Android', () => {
     back();
     expect(screen.queryByLabelText('Tên mẫu')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Quay lại Cài đặt' })).toBeInTheDocument();
+  });
+});
+
+describe('nút Back trong PWA Android (cử chỉ Back = popstate)', () => {
+  const pop = () => act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })); });
+  beforeEach(() => {
+    history.replaceState(null, '');
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/131.0 Mobile', configurable: true });
+  });
+  afterEach(() => {
+    delete (navigator as unknown as Record<string, unknown>).userAgent;
+    vi.restoreAllMocks();
+  });
+
+  it('Back đóng bảng trước, rồi về Lịch, ở Lịch thì rời trang', async () => {
+    const backSpy = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const { deps } = makeDeps(new Date(2026, 9, 2, 10, 0), CATALOG);
+    const user = userEvent.setup();
+    renderWithDeps(<App />, deps); // lần đầu trong ngày: tự sang tab Hôm nay
+    await user.click(await screen.findByRole('button', { name: 'Ghi chú' }, { timeout: 5000 }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    pop();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByTestId('calendar-card')).not.toBeInTheDocument(); // vẫn ở Hôm nay
+    expect(backSpy).not.toHaveBeenCalled();
+    pop();
+    expect(await screen.findByTestId('calendar-card', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(backSpy).not.toHaveBeenCalled();
+    pop();
+    expect(backSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('đóng bảng bằng nút X rồi Back: về Lịch, không rời trang', async () => {
+    const backSpy = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const { deps } = makeDeps(new Date(2026, 9, 2, 10, 0), CATALOG);
+    const user = userEvent.setup();
+    renderWithDeps(<App />, deps);
+    await user.click(await screen.findByRole('button', { name: 'Ghi chú' }, { timeout: 5000 }));
+    await user.click(await screen.findByRole('button', { name: 'Đóng' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    pop();
+    expect(await screen.findByTestId('calendar-card', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(backSpy).not.toHaveBeenCalled();
+    expect(history.state).toEqual({ goh: 'back' });
   });
 });

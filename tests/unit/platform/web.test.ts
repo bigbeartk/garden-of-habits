@@ -86,3 +86,65 @@ describe('platformKind / isStandalone (web)', () => {
     expect(backupHint('desktop')).toBe('files');
   });
 });
+
+describe('nút Back trong PWA Android (lính gác lịch sử)', () => {
+  const pop = () => window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  beforeEach(() => history.replaceState(null, ''));
+  afterEach(() => {
+    resetDevice();
+    vi.restoreAllMocks();
+  });
+
+  it('lắp lính gác một lần: history.state.goh === "back", length +1', () => {
+    fakeDevice(UA.pixel, 'Linux armv8l', 5);
+    const before = history.length;
+    const off = onHardwareBack(() => {});
+    expect(history.state).toEqual({ goh: 'back' });
+    expect(history.length).toBe(before + 1);
+    off();
+  });
+
+  it('mount hai lần chỉ có một lính gác', () => {
+    fakeDevice(UA.pixel, 'Linux armv8l', 5);
+    const before = history.length;
+    onHardwareBack(() => {})();
+    const off = onHardwareBack(() => {});
+    expect(history.length).toBe(before + 1);
+    off();
+  });
+
+  it('popstate gọi cb rồi đẩy lại lính gác', () => {
+    fakeDevice(UA.pixel, 'Linux armv8l', 5);
+    const cb = vi.fn();
+    const off = onHardwareBack(cb);
+    const push = vi.spyOn(history, 'pushState');
+    pop();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith({ goh: 'back' }, '');
+    off();
+    pop();
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it('hết lớp: cb gọi exitApp → history.back() thật, không đẩy lại lính gác', () => {
+    fakeDevice(UA.pixel, 'Linux armv8l', 5);
+    const off = onHardwareBack(() => exitApp());
+    const push = vi.spyOn(history, 'pushState');
+    const backSpy = vi.spyOn(history, 'back').mockImplementation(() => {});
+    pop();
+    expect(backSpy).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
+    off();
+  });
+
+  it('UA iPhone: không đụng lịch sử', () => {
+    fakeDevice(UA.iphone, 'iPhone', 5);
+    const push = vi.spyOn(history, 'pushState');
+    const backSpy = vi.spyOn(history, 'back');
+    const off = onHardwareBack(() => {});
+    exitApp();
+    expect(push).not.toHaveBeenCalled();
+    expect(backSpy).not.toHaveBeenCalled();
+    off();
+  });
+});

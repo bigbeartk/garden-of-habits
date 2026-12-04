@@ -104,13 +104,39 @@ export function onAppResume(cb: () => void): () => void {
   };
 }
 
-/** Nút Back cứng của Android (web không có). Trả về hàm huỷ. */
+/**
+ * Nút / cử chỉ Back của Android. Trả về hàm huỷ.
+ * - App native: sự kiện `backButton` của Capacitor.
+ * - PWA trên Android: PWA không có lịch sử nên Back thoát app ngay, kể cả khi đang mở bảng.
+ *   Đẩy một mục lịch sử "lính gác"; Back làm nó bật ra (`popstate`) → gọi `cb` rồi đẩy lại.
+ *   Hết lớp thì `cb` gọi `exitApp()`: lùi thật một bước (rời trang; PWA đã cài thì về mục gốc,
+ *   Back lần nữa Android đóng app).
+ * - iOS / máy tính: không có nút Back, không làm gì.
+ */
 export function onHardwareBack(cb: () => void): () => void {
-  return isNative() ? nativeListener('backButton', cb) : () => {};
+  if (isNative()) return nativeListener('backButton', cb);
+  if (platformKind() !== 'android') return () => {};
+  if (history.state?.goh !== SENTINEL.goh) history.pushState(SENTINEL, '');
+  const onPop = () => {
+    exiting = false;
+    cb();
+    if (!exiting) history.pushState(SENTINEL, '');
+  };
+  window.addEventListener('popstate', onPop);
+  return () => window.removeEventListener('popstate', onPop);
 }
 
+const SENTINEL = { goh: 'back' } as const;
+let exiting = false;
+
 export function exitApp(): void {
-  if (isNative()) void import('@capacitor/app').then(({ App }) => App.exitApp());
+  if (isNative()) {
+    void import('@capacitor/app').then(({ App }) => App.exitApp());
+    return;
+  }
+  if (platformKind() !== 'android') return;
+  exiting = true;
+  history.back();
 }
 
 function nativeListener(event: 'resume' | 'backButton', cb: () => void): () => void {
