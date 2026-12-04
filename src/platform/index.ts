@@ -111,19 +111,30 @@ export function onAppResume(cb: () => void): () => void {
  *   Đẩy một mục lịch sử "lính gác"; Back làm nó bật ra (`popstate`) → gọi `cb` rồi đẩy lại.
  *   Hết lớp thì `cb` gọi `exitApp()`: lùi thật một bước (rời trang; PWA đã cài thì về mục gốc,
  *   Back lần nữa Android đóng app).
+ *   Khi lùi thật không rời được trang (PWA đã cài, đang ở mục gốc) hoặc quay lại trang bằng Tiến,
+ *   lính gác không còn: **lần chạm kế tiếp đặt lại nó**, nếu không mọi lần Back sau đều đóng app
+ *   kể cả khi đang mở bảng. Đẩy lúc người dùng vừa chạm cũng giúp Chrome không coi mục này là
+ *   "tự thêm" để bỏ qua khi Back.
  * - iOS / máy tính: không có nút Back, không làm gì.
  */
 export function onHardwareBack(cb: () => void): () => void {
   if (isNative()) return nativeListener('backButton', cb);
   if (platformKind() !== 'android') return () => {};
-  if (history.state?.goh !== SENTINEL.goh) history.pushState(SENTINEL, '');
+  const arm = () => {
+    if (history.state?.goh !== SENTINEL.goh) history.pushState(SENTINEL, '');
+  };
+  arm();
   const onPop = () => {
     exiting = false;
     cb();
     if (!exiting) history.pushState(SENTINEL, '');
   };
   window.addEventListener('popstate', onPop);
-  return () => window.removeEventListener('popstate', onPop);
+  window.addEventListener('pointerdown', arm, true);
+  return () => {
+    window.removeEventListener('popstate', onPop);
+    window.removeEventListener('pointerdown', arm, true);
+  };
 }
 
 const SENTINEL = { goh: 'back' } as const;

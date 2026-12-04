@@ -139,6 +139,36 @@ describe('nút Back trong PWA Android (lính gác lịch sử)', () => {
     off();
   });
 
+  it('lùi thật không rời được trang (PWA đã cài, mục gốc): lần chạm sau đặt lại lính gác, Back lại hoạt động', () => {
+    fakeDevice(UA.pixel, 'Linux armv8l', 5);
+    const cb = vi.fn(() => exitApp());
+    const off = onHardwareBack(() => cb());
+    vi.spyOn(history, 'back').mockImplementation(() => {}); // ở mục gốc: không đi đâu được
+    history.replaceState(null, ''); // Back thật đã bật lính gác ra
+    pop();
+    expect(history.state).toBeNull(); // không đẩy lại khi đang thoát
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(history.state).toEqual({ goh: 'back' });
+    cb.mockImplementation(() => {}); // giờ có bảng đang mở: còn lớp để lùi
+    history.replaceState(null, '');
+    pop();
+    expect(cb).toHaveBeenCalledTimes(2);
+    expect(history.state).toEqual({ goh: 'back' });
+    off();
+  });
+
+  it('chạm khi lính gác còn nguyên: không đẩy thêm', () => {
+    fakeDevice(UA.pixel, 'Linux armv8l', 5);
+    const off = onHardwareBack(() => {});
+    const push = vi.spyOn(history, 'pushState');
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(push).not.toHaveBeenCalled();
+    off();
+    history.replaceState(null, '');
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(push).not.toHaveBeenCalled(); // đã huỷ: không nghe nữa
+  });
+
   it('UA iPhone: không đụng lịch sử', () => {
     fakeDevice(UA.iphone, 'iPhone', 5);
     const push = vi.spyOn(history, 'pushState');

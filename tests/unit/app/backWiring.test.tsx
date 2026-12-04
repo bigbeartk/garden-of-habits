@@ -118,4 +118,26 @@ describe('nút Back trong PWA Android (cử chỉ Back = popstate)', () => {
     expect(backSpy).not.toHaveBeenCalled();
     expect(history.state).toEqual({ goh: 'back' });
   });
+
+  it('Back ở Lịch không rời được trang (PWA đã cài) → mở bảng → Back vẫn đóng bảng, không thoát app', async () => {
+    const backSpy = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const { deps } = makeDeps(new Date(2026, 9, 2, 10, 0), CATALOG);
+    const user = userEvent.setup();
+    renderWithDeps(<App />, deps);
+    await screen.findByRole('button', { name: 'Ghi chú' }, { timeout: 5000 });
+    const popReal = () => { history.replaceState(null, ''); pop(); }; // như Back thật: rời mục lính gác
+    popReal(); // Hôm nay → Lịch
+    expect(await screen.findByTestId('calendar-card', {}, { timeout: 5000 })).toBeInTheDocument();
+    popReal(); // Lịch, hết lớp → exitApp, nhưng history.back() không đi đâu được
+    expect(backSpy).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+    await user.click(screen.getByRole('button', { name: 'Hôm nay' }));
+    await user.click(await screen.findByRole('button', { name: 'Ghi chú' }, { timeout: 5000 }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    // máy thật: thiếu lính gác thì Back đóng luôn PWA, không có popstate nào
+    expect(history.state).toEqual({ goh: 'back' });
+    popReal();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(backSpy).toHaveBeenCalledTimes(1); // không thoát
+  });
 });
