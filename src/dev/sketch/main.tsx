@@ -7,6 +7,7 @@ import { BlueberrySketches } from './blueberry';
 import { DaisySketches } from './daisy';
 import { StrawberrySketches } from './strawberry';
 import { PotSketches } from './pots';
+import { ShareSketches } from './share';
 import { CherrySketches } from './cherry';
 import { FaceSketches } from './faces';
 import { HabitIconSketches } from './habitIcons';
@@ -27,6 +28,7 @@ import { WatermelonSketches } from './watermelon';
 /** Nhóm ở mục lục, theo thứ tự hiện */
 const GROUPS = {
   tools: 'Công cụ xem thử',
+  share: 'Ảnh chia sẻ',
   faces: 'Mặt chibi',
   draft: 'Loài mới đang phác thảo',
   species: 'Loài khoá (đã vào app, giữ bản phác thảo)',
@@ -38,6 +40,7 @@ const GROUPS = {
 const SHEETS: Record<string, { group: keyof typeof GROUPS; title: string; render: (q: URLSearchParams) => ReactNode }> = {
   playground: { group: 'tools', title: 'Phòng thử: chọn cây / dáng / giai đoạn / chậu / mặt / mắt / miệng / nét mặt', render: () => <Playground /> },
   styles: { group: 'tools', title: 'Mọi loài + dáng mở khoá (?p=rose,hydrangea để lọc; Tulip có id hydrangea)', render: (q) => <StylesGrid only={q.get('p')?.split(',')} /> },
+  share: { group: 'share', title: 'Ảnh chia sẻ tờ lịch: 4 bản (12/2026)', render: () => <ShareSketches /> },
   faces: { group: 'faces', title: 'Mặt chibi: kiểu đang dùng + kiểu mắt / miệng mới × 5 nét mặt (10/2026)', render: () => <FaceSketches /> },
   mushrooms: { group: 'draft', title: 'Nấm mặt trời + Nấm băng: 2 loài nấm mới, 3 bản mỗi loài (10/2026)', render: () => <MushroomSketches /> },
   tomato: { group: 'species', title: 'Cà chua: loài mới theo ảnh mẫu (10/2026)', render: () => <TomatoSketches /> },

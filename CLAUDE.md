@@ -171,6 +171,13 @@ Spec `docs/superpowers/specs/2026-12-17-weather-sky-design.md`; `domain/weather.
   - **Tab Cây (báo cáo):** chọn `Từ ngày` / `Đến ngày` (mặc định đầu tháng → hôm nay; ngược thì tự đổi chỗ) hoặc `Tháng này` / `30 ngày` / `Tất cả`. Mỗi loài một luống (`garden-plant-<id>`, `.garden__count`), vẽ dạng ra hoa trong chậu mặc định; loài 0 ngày mờ (`is-empty`). **Thứ tự luống** (`report.beds`): mọi luống > 0 ngày trên mọi luống 0 ngày; trong mỗi nhóm: loài thường (nhiều ngày trước) → cây đặc biệt → Cây héo → Ngày nghỉ. Luống riêng `garden-wilted` **Cây héo** (cùng định nghĩa `missed` của ô lịch, từ ngày dùng app đầu tiên tới hôm qua) và `garden-rest` **Ngày nghỉ**. Hai công tắc lọc thu gọn sau nút `Tuỳ chọn hiển thị` (mỗi lần mở màn đều thu gọn; đang lọc thì nút có chấm): `Chỉ hiện cây đã trồng` (`gardenOnlyPlanted`, ẩn mọi luống 0 ngày kể cả 2 luống riêng) và `Tách riêng cây đặc biệt` (`gardenSeparateSpecial`, luống `garden-special-<plant>-<special>`). Tóm tắt `garden-summary` **luôn một dòng** (`nowrap`; E2E đo chữ không tràn). Logic ở `domain/garden.ts` (`gardenReport(records, ids, from, to, { todayKey, firstKey, separateSpecial })`): ngày nghỉ **không** tính cho loài cây (đếm riêng `restDays`); loài đã xoá khỏi nội dung không có luống.
   - **Tab Thói quen:** xem *Thói quen*.
 
+### Chia sẻ tờ lịch
+Spec `docs/superpowers/specs/2026-12-17-share-calendar-design.md`; `domain/shareCalendar.ts`, `utils/shareImage.ts`, `components/ShareSheet.tsx`.
+- Nút `Chia sẻ lịch` ở chân màn Lịch → bảng xem trước ảnh PNG 1080×1920 của **tháng đang xem** → nút `Chia sẻ` (`shareOrDownload`). Ảnh tạo xong trước khi bấm vì iOS đòi cú chạm trực tiếp mới mở menu Chia sẻ.
+- Ảnh **không mang ghi chú, chấm đỏ, số việc đã lên lịch**; chỉ cây từng ngày, số ngày ra hoa, hình nền đang chọn.
+- Vẽ bằng canvas, không thêm thư viện: cây (`MiniPlant`) và cảnh nền dựng ẩn (`.share-stage`), mỗi SVG được chép **computed style** vào bản sao rồi vẽ như ảnh. Animation CSS dừng ở mốc `FRAME_AT`. **Thêm hình nền mới thì thêm vào `SCENES`/`FRAME_AT`**; thuộc tính CSS mới dùng để vẽ (ngoài danh sách `STYLES`) phải thêm vào đó. Cụm lịch dồn lên trên, chừa phần dưới cho nhân vật của nền.
+- `tests/e2e/share.spec.ts` lưu ảnh từng nền ở `test-results/share/` để soát bằng mắt (nền video chưa có test).
+
 ### Mẫu việc
 - **Màn Mẫu nằm trong Cài đặt** (thẻ "Mẫu việc" → `Quản lý mẫu` → `TemplatesScreen` thay chỗ trang Cài đặt, `onBack`). Thẻ mẫu: đặt mặc định (ngôi sao), [Thêm vào hôm nay][Sửa][Xoá]; form có 3 khối buổi + hàng `Tự thêm vào các thứ` (`WeekdayPicker`, 7 nút `aria-pressed`). Mẫu theo thứ chỉ áp dụng khi **tạo ngày mới**, không tự thêm vào hôm nay đã có.
 

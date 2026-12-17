@@ -271,6 +271,15 @@ export const en: Messages = {
       confirm: 'Delete forever',
     },
   },
+  share: {
+    button: 'Share calendar',
+    title: 'Share your month',
+    send: 'Share',
+    making: 'Making the picture…',
+    failed: "Couldn't make the picture. Please try again.",
+    alt: 'Calendar picture',
+    blooms: (n: number) => `${n} ${n === 1 ? 'day' : 'days'} in bloom 🌸`,
+  },
   weather: {
     title: 'Weather',
     show: 'Weather effects',

@@ -10,7 +10,9 @@ import { firstDayKey, listDaysInRange } from '../db/queries';
 import { getSetting } from '../db/settings';
 import { plannedCountsInRange } from '../domain/plannedService';
 import { FutureDayScreen } from './FutureDayScreen';
-import { ChevronIcon } from '../components/icons';
+import { ChevronIcon, ShareIcon } from '../components/icons';
+import { ShareSheet } from '../components/ShareSheet';
+import { shareModel } from '../domain/shareCalendar';
 import { useBackHandler } from '../app/back';
 
 const MAX_MONTHS_AHEAD = 12;
@@ -41,6 +43,7 @@ export function CalendarScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   /** ngày tương lai đang mở (màn giống Hôm nay để lên lịch việc) */
   const [futureDate, setFutureDate] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   const cells = useMemo(() => buildMonthGrid(view.year, view.month), [view]);
   const from = formatDate(new Date(view.year, view.month, 1));
@@ -155,7 +158,19 @@ export function CalendarScreen() {
 
       <div className="cal__footer">
         {showBgButton && <BackgroundPicker />}
+        <button type="button" className="cal__share" aria-label={t.share.button} title={t.share.button} onClick={() => setSharing(true)}>
+          <ShareIcon size={30} />
+        </button>
       </div>
+
+      <ShareSheet
+        open={sharing}
+        onClose={() => setSharing(false)}
+        model={shareModel(view.year, view.month, days, todayKey, firstKey)}
+        bugOf={bugOf}
+        theme={theme}
+        photo={photo ? { url: photo.url, video: !!videoUrl } : null}
+      />
 
       <DayDetailSheet
         dateKey={selected}

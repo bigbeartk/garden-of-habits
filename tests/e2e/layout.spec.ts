@@ -396,3 +396,15 @@ test('Tiếng Anh (chữ dài hơn): các tab và menu vẫn vừa khổ màn', 
   await expectFits(page, 'EN · Habits');
   await shot(page, 'en-habits');
 });
+
+test('Lịch: nút chia sẻ và bảng xem trước ảnh vừa khổ màn', async ({ page }) => {
+  await setup(page);
+  await goTab(page, 'Lịch');
+  await closeMenu(page);
+  await expectFits(page, 'Lịch có nút chia sẻ');
+  await page.getByRole('button', { name: 'Chia sẻ lịch' }).click();
+  await expect(page.getByRole('img', { name: 'Ảnh tờ lịch' })).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(500); // bảng trượt lên xong
+  await expectFits(page, 'Bảng chia sẻ');
+  await shot(page, 'share-sheet');
+});

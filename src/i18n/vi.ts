@@ -283,6 +283,15 @@ export const vi = {
       confirm: 'Xoá vĩnh viễn',
     },
   },
+  share: {
+    button: 'Chia sẻ lịch',
+    title: 'Chia sẻ tờ lịch',
+    send: 'Chia sẻ',
+    making: 'Đang tạo ảnh…',
+    failed: 'Không tạo được ảnh. Thử lại nhé.',
+    alt: 'Ảnh tờ lịch',
+    blooms: (n: number) => `${n} ngày cây ra hoa 🌸`,
+  },
   weather: {
     title: 'Thời tiết',
     show: 'Hiệu ứng thời tiết',
