@@ -283,6 +283,21 @@ export const vi = {
       confirm: 'Xoá vĩnh viễn',
     },
   },
+  weather: {
+    title: 'Thời tiết',
+    show: 'Hiệu ứng thời tiết',
+    none: 'Chưa chọn thành phố',
+    choose: 'Chọn thành phố',
+    change: 'Đổi thành phố',
+    clear: 'Bỏ chọn',
+    source: 'Dữ liệu thời tiết:',
+    sheetTitle: 'Chọn thành phố',
+    query: 'Tên thành phố',
+    search: 'Tìm',
+    searching: 'Đang tìm…',
+    notFound: 'Không tìm thấy thành phố nào.',
+    failed: 'Không tìm được. Kiểm tra mạng rồi thử lại nhé.',
+  },
   install: {
     title: 'Cài app lên màn hình chính',
     /** mỗi bước là các đoạn; đoạn dạng [chữ] được in đậm */

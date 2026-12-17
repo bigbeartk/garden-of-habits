@@ -96,7 +96,7 @@ Ba bản (PWA Safari, PWA Chrome, app Android) mỗi bên một kho dữ liệu 
 - Tài khoản Play Console (25 USD, một lần). Tải file `.aab` từ CI; bật **Play App Signing**
   (khoá hiện tại thành *upload key*, Google giữ khoá phát hành).
 - `appId` `io.github.bigbeartk.gardenofhabits` **không đổi được** sau khi phát hành.
-- Trang chính sách quyền riêng tư (app không thu thập dữ liệu, mọi thứ ở trên máy) — có thể đặt trên GitHub Pages.
+- Trang chính sách quyền riêng tư (app không thu thập dữ liệu, mọi thứ ở trên máy; riêng tính năng thời tiết, khi người dùng chọn thành phố, gửi chữ tìm kiếm và toạ độ thành phố đó tới Open-Meteo) — có thể đặt trên GitHub Pages.
 - Khai báo Data safety (không thu thập/chia sẻ dữ liệu), xếp loại nội dung, ảnh chụp màn hình, mô tả.
 - ⚠️ Thẻ **"Ủng hộ tôi"** (QR ngân hàng + PayPal): chính sách thanh toán của Google Play hạn chế nhận
   ủng hộ qua kênh ngoài Play Billing → bản Play có thể phải ẩn thẻ này (thêm cờ ở `src/platform`).

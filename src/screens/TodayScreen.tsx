@@ -37,6 +37,7 @@ import { timeOfDay } from '../domain/timeOfDay';
 import { getSetting, setSetting } from '../db/settings';
 import { useBackupReminder } from '../hooks/useBackupReminder';
 import { useToday } from '../hooks/useToday';
+import { useWeather } from '../hooks/useWeather';
 import { useI18n } from '../i18n/I18nProvider';
 import { errorText } from '../i18n/errors';
 import { useBackHandler } from '../app/back';
@@ -52,6 +53,7 @@ export function TodayScreen() {
   const nav = useNav();
   const { day, now, error: loadError } = useToday();
   const showReminder = useBackupReminder();
+  const weather = useWeather(now);
   /** câu nói tạm (khen khi xong việc, đáp lại khi bị chạm); hết thì cây quay về lời của ngày (`day.speech`) */
   const [speech, setSpeech] = useState<{ text: string; kind: 'praise' | 'tap' } | null>(null);
   /** đang sửa lời của ngày: giữ bong bóng đó, câu tạm không chen vào */
@@ -247,7 +249,7 @@ export function TodayScreen() {
 
   return (
     <section className="screen screen--today">
-      <SkyBackground time={timeOfDay(now)}>
+      <SkyBackground time={timeOfDay(now)} weather={weather}>
         <div className="today__stage">
           <BackButton onClick={() => nav('calendar')} />
           {intro && special && (

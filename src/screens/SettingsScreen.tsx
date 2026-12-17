@@ -12,6 +12,7 @@ import { HelpIcon } from '../components/icons';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { SettingSwitch } from '../components/SettingSwitch';
 import { SupportCard } from '../components/SupportCard';
+import { WeatherCard } from '../components/WeatherCard';
 import {
   backupFileName, createBackup, parseBackup, restoreBackup, serializeBackup, type BackupFile, type RestoreMode,
 } from '../db/backup';
@@ -151,6 +152,8 @@ export function SettingsScreen() {
       </div>
 
       <LanguagePicker />
+
+      <WeatherCard onError={setError} />
 
       <div className="card settings__section">
         <h2>{t.settings.backupTitle}</h2>

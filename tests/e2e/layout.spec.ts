@@ -72,6 +72,9 @@ function backup(): string {
 }
 
 /** Chuyển tab qua menu nổi: mở menu nếu đang thu gọn rồi bấm tab. */
+// để page.route giả được Open-Meteo (service worker đi vòng qua route)
+test.use({ serviceWorkers: 'block' });
+
 async function goTab(page: Page, name: 'Lịch' | 'Hôm nay' | 'Khu vườn' | 'Cài đặt') {
   const open = page.getByRole('button', { name: 'Mở menu' });
   await expect(open.or(page.getByRole('button', { name: 'Đóng menu' }))).toBeVisible();
@@ -287,6 +290,20 @@ test('Cài đặt, Mẫu, Nhắc việc vừa khổ màn; sang tab khác thì v�
   expect(await page.locator('.app__main').evaluate((el) => el.scrollTop), 'sang tab mới phải về đầu trang').toBe(0);
   await expectFits(page, 'Cài đặt');
   await shot(page, 'settings');
+  // thẻ + bảng Thời tiết, tên địa điểm thật dài
+  await page.route('https://geocoding-api.open-meteo.com/**', (route) => route.fulfill({
+    json: { results: [{ name: 'Thành phố Hồ Chí Minh mở rộng rất dài', admin1: 'Vùng kinh tế trọng điểm phía Nam', country: 'Cộng hòa Xã hội Chủ nghĩa Việt Nam', latitude: 10.8, longitude: 106.6 }] },
+  }));
+  await page.getByRole('button', { name: 'Chọn thành phố' }).click();
+  await page.getByRole('searchbox', { name: 'Tên thành phố' }).fill('Hồ Chí Minh');
+  await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+  await expect(page.getByRole('button', { name: /mở rộng rất dài/ })).toBeVisible();
+  await page.waitForTimeout(500); // bảng trượt lên xong
+  await expectFits(page, 'Bảng thành phố');
+  await shot(page, 'weather-sheet');
+  await page.getByRole('button', { name: /mở rộng rất dài/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expectFits(page, 'Cài đặt có thành phố');
   await page.getByRole('button', { name: 'Quản lý mẫu' }).click();
   await expect(page.getByRole('heading', { name: 'Mẫu việc cần làm' })).toBeVisible();
   await expectFits(page, 'Mẫu');

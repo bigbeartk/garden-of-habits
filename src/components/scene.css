@@ -11,6 +11,19 @@
 .sky--noon { background: linear-gradient(180deg, #A8DBFF 0%, #E0F4FF 100%); }
 .sky--afternoon { background: linear-gradient(180deg, #FFD6C2 0%, #FFE3EA 60%, #E3D9FF 100%); }
 .sky--evening { background: linear-gradient(180deg, #5B5A8F 0%, #8C7BC0 60%, #C9B8F0 100%); color: #FFFDFB; }
+/* Theo thời tiết: nhiều mây thì dịu màu, mưa thì xám (ban ngày vẫn đủ sáng cho chữ cocoa) */
+.sky--morning.sky--cloudy { background: linear-gradient(180deg, #CBD9E8 0%, #F3EBD3 100%); }
+.sky--noon.sky--cloudy { background: linear-gradient(180deg, #B4CBE0 0%, #E3ECF3 100%); }
+.sky--afternoon.sky--cloudy { background: linear-gradient(180deg, #E6CFCB 0%, #EEDDE4 60%, #DCD8EC 100%); }
+.sky--evening.sky--cloudy { background: linear-gradient(180deg, #56557A 0%, #7E749F 60%, #B8ADD2 100%); }
+.sky--morning.sky--rain, .sky--noon.sky--rain { background: linear-gradient(180deg, #BCC9D8 0%, #DFE5EC 100%); }
+.sky--afternoon.sky--rain { background: linear-gradient(180deg, #C8BBC8 0%, #DCD3DE 100%); }
+.sky--evening.sky--rain { background: linear-gradient(180deg, #454669 0%, #666590 60%, #9C97BE 100%); }
+.sky__rain { animation: sky-rain 1.1s linear infinite; }
+@keyframes sky-rain {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-90px, 300px); }
+}
 .sky__decor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sky__content { position: relative; height: 100%; }
 .sky__star { animation: special-twinkle 2.2s ease-in-out infinite; }
@@ -34,7 +47,7 @@
   50% { transform: translateY(-4px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sky__cloud, .sky__sun-halo, .sky__moon, .sky__star { animation: none !important; }
+  .sky__cloud, .sky__sun-halo, .sky__moon, .sky__star, .sky__rain { animation: none !important; }
 }
 @keyframes special-twinkle {
   0%, 100% { opacity: 0.3; }

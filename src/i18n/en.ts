@@ -271,6 +271,21 @@ export const en: Messages = {
       confirm: 'Delete forever',
     },
   },
+  weather: {
+    title: 'Weather',
+    show: 'Weather effects',
+    none: 'No city chosen',
+    choose: 'Choose a city',
+    change: 'Change city',
+    clear: 'Remove',
+    source: 'Weather data:',
+    sheetTitle: 'Choose a city',
+    query: 'City name',
+    search: 'Search',
+    searching: 'Searching…',
+    notFound: 'No city found.',
+    failed: "Couldn't search. Check your connection and try again.",
+  },
   install: {
     title: 'Install the app on your Home Screen',
     stepsIos: [

@@ -15,6 +15,8 @@ export interface DayDeps {
   catalog: Catalog;
   rng: Rng;
   now: () => Date;
+  /** gọi mạng (chỉ thời tiết); test truyền hàm giả, không có = fetch của trình duyệt */
+  fetch?: typeof fetch;
 }
 
 export { LockedDayError } from './errors';

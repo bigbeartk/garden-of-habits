@@ -75,12 +75,12 @@ describe('SettingsScreen nút quay lại', () => {
 });
 
 describe('SettingsScreen thứ tự thẻ', () => {
-  it('Mẫu việc → Lịch → Ngôn ngữ → Sao lưu & khôi phục; hướng dẫn cài app không còn là thẻ', async () => {
+  it('Mẫu việc → Lịch → Ngôn ngữ → Thời tiết → Sao lưu & khôi phục; hướng dẫn cài app không còn là thẻ', async () => {
     const { deps } = makeDeps(new Date(2026, 9, 2, 10, 0), CATALOG);
     renderWithDeps(<SettingsScreen />, deps);
     await screen.findByRole('heading', { name: 'Lịch' });
     const heads = [...document.querySelectorAll('.settings__section > h2')].map((h) => h.textContent);
-    expect(heads.slice(0, 4)).toEqual(['Mẫu việc', 'Lịch', 'Ngôn ngữ · Language', 'Sao lưu & khôi phục']);
+    expect(heads.slice(0, 5)).toEqual(['Mẫu việc', 'Lịch', 'Ngôn ngữ · Language', 'Thời tiết', 'Sao lưu & khôi phục']);
     expect(heads).not.toContain('Cài app lên màn hình chính');
   });
 
@@ -278,7 +278,7 @@ describe('SettingsScreen: ngôn ngữ', () => {
     renderWithDeps(<SettingsScreen />, deps);
     const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(heads.indexOf('Ngôn ngữ · Language')).toBe(heads.indexOf('Lịch') + 1);
-    expect(heads.indexOf('Sao lưu & khôi phục')).toBe(heads.indexOf('Ngôn ngữ · Language') + 1);
+    expect(heads.indexOf('Sao lưu & khôi phục')).toBe(heads.indexOf('Ngôn ngữ · Language') + 2);
   });
 });
 

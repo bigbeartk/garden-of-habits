@@ -614,3 +614,46 @@ describe('sao lưu loài cây đã mở khoá', () => {
     expect(await getSetting(dst, 'unlockedPlants')).toEqual(['daisy', 'tomato', 'strawberry']);
   });
 });
+
+describe('thời tiết trong sao lưu', () => {
+  const place = { name: 'Đà Nẵng', region: 'Đà Nẵng', country: 'Việt Nam', lat: 16.07, lon: 108.22 };
+  const other = { ...place, name: 'Huế', lat: 16.46, lon: 107.59 };
+
+  async function exported() {
+    const src = makeDb();
+    await setSetting(src, 'weatherPlace', place);
+    await setSetting(src, 'showWeather', false);
+    await setSetting(src, 'weatherNow', { lat: 16.07, lon: 108.22, kind: 'rain', at: 1 });
+    const parsed = parseBackup(serializeBackup(await createBackup(src, 2)));
+    if (!parsed.ok) throw new Error(parsed.error);
+    return parsed.backup;
+  }
+
+  it('giữ thành phố và công tắc, không sao lưu bộ nhớ đệm', async () => {
+    const backup = await exported();
+    expect(backup).not.toHaveProperty('weatherNow');
+    const dst = makeDb();
+    await restoreBackup(dst, backup, 'replace');
+    expect(await getSetting(dst, 'weatherPlace')).toEqual(place);
+    expect(await getSetting(dst, 'showWeather')).toBe(false);
+  });
+
+  it('gộp: máy đã chọn thành phố thì giữ; chưa chọn thì lấy từ file', async () => {
+    const backup = await exported();
+    const mine = makeDb();
+    await setSetting(mine, 'weatherPlace', other);
+    await restoreBackup(mine, backup, 'merge');
+    expect(await getSetting(mine, 'weatherPlace')).toEqual(other);
+    const empty = makeDb();
+    await restoreBackup(empty, backup, 'merge');
+    expect(await getSetting(empty, 'weatherPlace')).toEqual(place);
+  });
+
+  it('thay thế bằng file không có thành phố thì bỏ thành phố', async () => {
+    const dst = makeDb();
+    await setSetting(dst, 'weatherPlace', place);
+    const empty = await createBackup(makeDb(), 1);
+    await restoreBackup(dst, empty, 'replace');
+    expect(await getSetting(dst, 'weatherPlace')).toBeUndefined();
+  });
+});

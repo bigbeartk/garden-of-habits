@@ -84,3 +84,15 @@
 /* bảng Hướng dẫn cài app: nút cài một chạm (Chrome) / dòng đã cài */
 .settings__install-now { display: block; width: 100%; margin: 4px 0 8px; }
 .settings__installed { font-weight: 700; margin: 4px 0 8px; }
+/* thẻ Thời tiết + bảng tìm thành phố */
+.weather__place { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.weather__source { margin: 0; font-size: 0.8rem; }
+.weather__source a { color: inherit; }
+.weather__search { display: flex; gap: 8px; }
+.weather__search .input { flex: 1; min-width: 0; }
+.weather__search .btn { flex: none; }
+.weather__results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.weather__result {
+  width: 100%; min-height: 44px; padding: 8px 14px; text-align: left; cursor: pointer; overflow-wrap: anywhere;
+  border: 2px solid var(--cocoa); border-radius: var(--radius-md); background: var(--cream); box-shadow: var(--shadow-pop);
+}

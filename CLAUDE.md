@@ -1,7 +1,7 @@
 # Garden of Habits (trước đây: Chậu Cây Chibi)
 
 Todo nuôi cây, **ba bản dùng chung mã nguồn**: **PWA iOS** (Safari), **PWA Android** (Chrome, cùng link PWA) và **app Android** (Capacitor). Có phần "nuôi cây": mỗi việc làm xong là một lần tưới cây, cây lớn qua 4 giai đoạn, có lịch dễ thương lưu lại cây của từng ngày.
-- Chạy offline, không cần tài khoản, không lên App Store.
+- Chạy offline, không cần tài khoản, không lên App Store. Chỗ duy nhất gọi mạng lúc chạy là thời tiết (Open-Meteo), và chỉ khi người dùng đã chọn thành phố.
 - Người dùng chính là vợ của chủ repo, dùng **iPhone 13** (390×844, Safari / PWA cài ra màn hình chính).
 - Giao diện **song ngữ Việt / Anh** (`src/i18n/`, spec `docs/superpowers/specs/2026-10-06-bilingual-design.md`). Người dùng chính dùng tiếng Việt; tiếng Anh để chuẩn bị lên Google Play.
   - **Mọi chữ mới phải thêm vào `src/i18n/vi.ts` VÀ `en.ts`** (kiểu `Messages = typeof vi`: thiếu khoá → `tsc` báo). Component lấy chữ bằng `const { t, lang, tr } = useI18n()`; chuỗi có tham số là hàm (`t.todo.complete(text)`), số nhiều tiếng Anh viết trong hàm. Ngày/tháng/thứ qua `src/i18n/fmt.ts`.
@@ -144,6 +144,14 @@ Spec `docs/superpowers/specs/2026-10-11-locked-plants-design.md`; `domain/plantU
 - **Bài học liveQuery:** trong hàm dùng cho `useLiveQuery`, đừng `await` một hàm async tự viết (bọc `getSetting`) rồi mới đọc bảng khác: liveQuery mất dấu bảng đọc sau (tick không cập nhật). `plantUnlockState` đọc setting và đếm ngày song song (`Promise.all`); test `liveQuery: ...` trong `plantUnlocks.test.ts` giữ điều này.
 - Giao diện: tab Cây có mục `picker-new-plants` **Cây mới** (ô `new-plant-<id>`, `data-locked`; loài khoá vẽ mờ + ổ khoá SVG; thanh `plant-unlock-progress` `x/90 ngày đạt`; có lượt thì chạm ô khoá → `Mở khoá: <loài>` / `Thôi` → mừng `plant-unlocked`; chưa có lượt thì nhắc `Còn n ngày đạt nữa để mở`; loài đã mở như ô thường, có nút dáng). Hôm nay: nút Đổi cây có chấm khi `freeSlots > 0`; khung `plant-unlock-ready` (~5 giây) khi số lượt đã kiếm **tăng lúc màn đang mở** (đủ mốc nhờ lịch sử thì chỉ có chấm); trùng lúc mừng dáng mới thì **xếp hàng sau** khung dáng.
 - E2E `tests/e2e/unlock.spec.ts` (vi + en, ghi thẳng IndexedDB); `layout.spec.ts` kiểm mục Cây mới.
+
+### Bầu trời theo thời tiết
+Spec `docs/superpowers/specs/2026-12-17-weather-sky-design.md`; `domain/weather.ts`, `hooks/useWeather.ts`, `components/WeatherCard.tsx`. Chỉ để trang trí, không đụng cây.
+- Cài đặt → thẻ **Thời tiết**: công tắc `showWeather` (mặc định bật), chọn thành phố bằng tên (geocoding Open-Meteo, không xin quyền định vị), ghi nguồn Open-Meteo (bắt buộc theo CC BY 4.0; gói miễn phí chỉ cho phi thương mại).
+- Ba loại `clear | cloudy | rain` (`kindOfCode`: dông = mưa; sương, tuyết, mã lạ = nhiều mây), vẫn theo sáng/trưa/chiều/tối. Chỉ màn Hôm nay (`data-weather` trên `sky`); ngày tương lai giữ trời thường.
+- Làm mới sau 1 giờ, lỗi thì thử lại sau 10 phút và dùng bản đệm `weatherNow` cùng nơi, cùng ngày. Tắt hoặc chưa chọn thành phố thì **không gọi mạng**.
+- Gọi mạng qua `deps.fetch` (`makeDeps` mặc định từ chối). E2E giả bằng `page.route` **và phải `test.use({ serviceWorkers: 'block' })`**, nếu không request đi vòng qua route và gọi thật.
+- Chụp màu trời phải chờ > 1 giây (`.sky` có `transition: background 1s`).
 
 ### Lịch, ngày tương lai, Khu vườn
 - **Lịch:** mỗi ô ngày mang một trạng thái (`dayCellStatus`):
@@ -399,6 +407,9 @@ showCalendarBgButton: boolean                        // không có = bật
 showNoteDot:  boolean                                // chấm đỏ ở ô lịch ngày có ghi chú; không có = bật
 showPlantSpeech: boolean                             // hiện bong bóng lời cây nói của ngày; không có = BẬT
 showHabitStrip: boolean                              // hiện dải thói quen ở màn Hôm nay; không có = BẬT
+showWeather:  boolean                                // bầu trời theo thời tiết; không có = BẬT
+weatherPlace: { name, region, country, lat, lon }    // thành phố đã chọn; có trong sao lưu (gộp: chỉ lấy khi máy chưa có)
+weatherNow:   { lat, lon, kind, at }                 // bộ nhớ đệm thời tiết; không sao lưu
 language: 'vi' | 'en'                               // không có = chưa giải lần nào (resolveLang ghi ở lần mở đầu); có trong sao lưu
 gardenView: 'plants' | 'habits'                    // công tắc Cây | Thói quen của Khu vườn; có trong sao lưu (gộp: chỉ lấy khi máy chưa có)
 gardenOnlyPlanted: boolean                           // Khu vườn chỉ hiện luống > 0 ngày; không có = TẮT
@@ -459,7 +470,7 @@ Thói quen (v6): file 1–5 thiếu `habits` / `habitChecks` được coi là `[
 
 - **Phong cách "sticker chibi":** khối bấm được có viền nâu ca cao 2px và bóng đổ cứng lệch xuống (`--shadow-pop`), bo góc lớn. Điểm nhấn duy nhất là cảnh chậu cây trên nền trời đổi theo giờ.
 - **Màu** (CSS variables trong `src/app/theme.css`): peach `#FFD6DE`, mint `#CDEFE3`, butter `#FFF1C1`, lavender `#E3D9FF`, sky `#D4ECFF`, chữ cocoa `#5B4636`.
-- **Font:** Baloo 2 (tiêu đề) và Quicksand (nội dung), tự host qua `@fontsource` để chạy offline. Không gọi mạng lúc chạy; mọi file đều được precache bởi Workbox.
+- **Font:** Baloo 2 (tiêu đề) và Quicksand (nội dung), tự host qua `@fontsource` để chạy offline. Không gọi mạng lúc chạy (trừ *Bầu trời theo thời tiết*); mọi file đều được precache bởi Workbox.
 - **Màn Hôm nay:** cao đúng bằng khung app (`overflow: hidden`); **trời + cây đứng yên, chỉ `.today__list` tự cuộn** (chừa `padding-bottom` cho nút menu). Việc đã xong: chữ nhạt + dấu ✓, **không gạch ngang**. Bầu trời cao `46dvh`. `.sky__content` là khung flex dọc, `.today__stage` có `flex: 1 1 0; min-height: 0`, SVG cây được **định vị tuyệt đối** trong stage. Hàng 4 nút dưới chậu: Đổi cây & chậu, Ghi chú, Ngày nghỉ, Nhắc việc.
 - **Nút tròn (`<button>` có `width`/`height` cố định) phải đặt `padding: 0`**: một số bản Safari gán padding ngang lớn cho `<button>`, làm nút trong hàng flex nở thành hình bầu dục và đẩy icon sang phải. Test E2E `nút tròn vẫn tròn…` giả lập trường hợp này.
 - **Không dùng `height: 100%` + `width: auto` cho SVG**: Safari tính sai và đẩy hàng nút dưới chậu ra khỏi khung.

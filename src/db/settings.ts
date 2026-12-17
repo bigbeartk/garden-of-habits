@@ -1,6 +1,7 @@
 import type { PlantDB } from './db';
 import type { CalendarBg, CalendarTheme, GardenView, MenuIconChoice } from '../domain/types';
 import type { Lang } from '../i18n/lang';
+import type { WeatherNow, WeatherPlace } from '../domain/weather';
 
 export interface SettingsShape {
   calendarBg: CalendarBg;
@@ -21,6 +22,11 @@ export interface SettingsShape {
   gardenOnlyPlanted: boolean;
   /** màn Khu vườn tách ngày cây đặc biệt thành luống riêng (mặc định: không) */
   gardenSeparateSpecial: boolean;
+  /** bầu trời theo thời tiết thật (mặc định: có; chỉ chạy khi đã chọn thành phố) */
+  showWeather: boolean;
+  weatherPlace: WeatherPlace;
+  /** bộ nhớ đệm thời tiết, không sao lưu */
+  weatherNow: WeatherNow;
   lastBackupAt: number;
   /** cây đặc biệt đã tung trúng, dạng 'plantId|specialId'; chọn lại được ở bảng Đổi cây */
   unlockedSpecials: string[];
@@ -48,5 +54,5 @@ export async function deleteSetting(db: PlantDB, key: keyof SettingsShape): Prom
 }
 
 /** Các công tắc bật/tắt; đều có trong file sao lưu (tuỳ chọn, file cũ có thể thiếu). */
-export const BOOLEAN_SETTINGS = ['showCalendarBgButton', 'showNoteDot', 'showPlantSpeech', 'gardenOnlyPlanted', 'gardenSeparateSpecial', 'showHabitStrip'] as const;
+export const BOOLEAN_SETTINGS = ['showCalendarBgButton', 'showNoteDot', 'showPlantSpeech', 'gardenOnlyPlanted', 'gardenSeparateSpecial', 'showHabitStrip', 'showWeather'] as const;
 export type BooleanSetting = (typeof BOOLEAN_SETTINGS)[number];

@@ -47,6 +47,8 @@ export function makeDeps(start = new Date(2026, 9, 2, 10, 0), catalog: Catalog =
     catalog,
     rng: mulberry32(42),
     now: () => new Date(clock.current.getTime()),
+    // test không bao giờ gọi mạng thật
+    fetch: () => Promise.reject(new Error('no network in tests')),
   };
   return { deps, clock };
 }
