@@ -6,6 +6,22 @@
   0%, 100% { opacity: 0.3; transform: translateY(0); }
   50% { opacity: 1; transform: translateY(-6px); }
 }
+/* Cây đung đưa quanh gốc (mặt đất y = 160 của khung 200×240), bắt đầu từ thế đứng thẳng */
+.plant-sway { transform-box: view-box; transform-origin: 100px 160px; }
+.plant-sway--gentle { animation: plant-sway-gentle 5s infinite; }
+.plant-sway--bouncy { animation: plant-sway-bouncy 3s infinite; }
+@keyframes plant-sway-gentle {
+  0% { transform: rotate(0deg); animation-timing-function: ease-out; }
+  25% { transform: rotate(2deg); animation-timing-function: ease-in-out; }
+  75% { transform: rotate(-2deg); animation-timing-function: ease-in; }
+  100% { transform: rotate(0deg); }
+}
+@keyframes plant-sway-bouncy {
+  0%, 50% { transform: rotate(0deg) scaleY(0.97); animation-timing-function: ease-out; }
+  25% { transform: rotate(4deg) scaleY(1.02); animation-timing-function: ease-in; }
+  75% { transform: rotate(-4deg) scaleY(1.02); animation-timing-function: ease-in; }
+  100% { transform: rotate(0deg) scaleY(0.97); }
+}
 .sky { position: relative; overflow: hidden; border-radius: 0 0 var(--radius-lg) var(--radius-lg); transition: background 1s ease; }
 .sky--morning { background: linear-gradient(180deg, #D4ECFF 0%, #FFF1C1 100%); }
 .sky--noon { background: linear-gradient(180deg, #A8DBFF 0%, #E0F4FF 100%); }
@@ -47,7 +63,7 @@
   50% { transform: translateY(-4px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sky__cloud, .sky__sun-halo, .sky__moon, .sky__star, .sky__rain { animation: none !important; }
+  .sky__cloud, .sky__sun-halo, .sky__moon, .sky__star, .sky__rain, .plant-sway { animation: none !important; }
 }
 @keyframes special-twinkle {
   0%, 100% { opacity: 0.3; }

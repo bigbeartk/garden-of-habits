@@ -101,6 +101,7 @@ const BackupSchema = z.object({
   calendarBg: z.object({ mime: z.string(), base64: z.string().regex(/^[A-Za-z0-9+/]*={0,2}$/) }).nullable(),
   calendarTheme: z.enum(['default', 'cat', 'dog', 'grass', 'rain', 'gamer', 'photo']).optional(), // file cũ chưa có
   menuIcon: z.enum(['auto', 'flower', 'cat', 'dog', 'grass', 'rain', 'gamer', 'heart']).optional(), // icon nút menu; file cũ chưa có
+  plantSway: z.enum(['off', 'gentle', 'bouncy']).optional(), // mức đung đưa của cây; file cũ chưa có
   // các công tắc bật/tắt (BOOLEAN_SETTINGS); file cũ có thể chưa có
   showCalendarBgButton: z.boolean().optional(),
   showNoteDot: z.boolean().optional(),
@@ -158,6 +159,7 @@ export async function createBackup(db: PlantDB, now: number): Promise<BackupFile
     const bg = await getSetting(db, 'calendarBg');
     const calendarTheme = await getSetting(db, 'calendarTheme');
     const menuIcon = await getSetting(db, 'menuIcon');
+    const plantSway = await getSetting(db, 'plantSway');
     const unlockedSpecials = await getSetting(db, 'unlockedSpecials');
     const unlockedStyles = await getSetting(db, 'unlockedStyles');
     const unlockedPlants = await getSetting(db, 'unlockedPlants');
@@ -183,6 +185,7 @@ export async function createBackup(db: PlantDB, now: number): Promise<BackupFile
       calendarBg: bg ? { mime: bg.mime, base64: bytesToBase64(bg.data) } : null,
       ...(calendarTheme ? { calendarTheme } : {}),
       ...(menuIcon ? { menuIcon } : {}),
+      ...(plantSway ? { plantSway } : {}),
       ...(unlockedSpecials ? { unlockedSpecials } : {}),
       ...(unlockedStyles ? { unlockedStyles } : {}),
       ...(unlockedPlants ? { unlockedPlants } : {}),
@@ -252,6 +255,8 @@ export async function restoreBackup(db: PlantDB, backup: BackupFile, mode: Resto
       else await deleteSetting(db, 'calendarTheme');
       if (backup.menuIcon) await setSetting(db, 'menuIcon', backup.menuIcon);
       else await deleteSetting(db, 'menuIcon');
+      if (backup.plantSway) await setSetting(db, 'plantSway', backup.plantSway);
+      else await deleteSetting(db, 'plantSway');
       if (backup.unlockedSpecials) await setSetting(db, 'unlockedSpecials', backup.unlockedSpecials);
       else await deleteSetting(db, 'unlockedSpecials');
       if (backup.unlockedStyles) await setSetting(db, 'unlockedStyles', backup.unlockedStyles);
@@ -305,6 +310,7 @@ export async function restoreBackup(db: PlantDB, backup: BackupFile, mode: Resto
       if (bg && !(await getSetting(db, 'calendarBg'))) await setSetting(db, 'calendarBg', bg);
       if (backup.calendarTheme && !(await getSetting(db, 'calendarTheme'))) await setSetting(db, 'calendarTheme', backup.calendarTheme);
       if (backup.menuIcon && !(await getSetting(db, 'menuIcon'))) await setSetting(db, 'menuIcon', backup.menuIcon);
+      if (backup.plantSway && !(await getSetting(db, 'plantSway'))) await setSetting(db, 'plantSway', backup.plantSway);
       if (backup.unlockedSpecials) {
         const mine = (await getSetting(db, 'unlockedSpecials')) ?? [];
         await setSetting(db, 'unlockedSpecials', [...new Set([...mine, ...backup.unlockedSpecials])]);

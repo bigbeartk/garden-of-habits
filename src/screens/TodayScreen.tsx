@@ -29,6 +29,8 @@ import {
   SPEECH_MAX, addTodo, changePlant, changePot, deleteTodo, editTodo, markGreeted, moveTodo, setDaySpeech, setNote, setRestDay, setTitle,
   toggleTodo,
 } from '../domain/dayService';
+import { DEFAULT_PLANT_SWAY, nextSway } from '../domain/plantSway';
+import type { PlantSway } from '../domain/types';
 import { stageIndex } from '../domain/growth';
 import { dayBugId, ensureDayBug, listHabits, perfectHabitDays } from '../domain/habitService';
 import { addDays } from '../domain/dayKey';
@@ -36,6 +38,7 @@ import { listUnlockedStyles } from '../domain/styleUnlocks';
 import { periodOf } from '../domain/period';
 import { timeOfDay } from '../domain/timeOfDay';
 import { getSetting, setSetting } from '../db/settings';
+import { useOptimisticValue } from '../hooks/useOptimisticToggle';
 import { useBackupReminder } from '../hooks/useBackupReminder';
 import { useToday } from '../hooks/useToday';
 import { useWeather } from '../hooks/useWeather';
@@ -197,6 +200,14 @@ export function TodayScreen() {
     return () => clearTimeout(t);
   }, [celebrating, waterKey]);
 
+  // mức đung đưa của cây; undefined = chưa đọc xong setting (cây đứng im, chưa hiện ô chỉnh)
+  const storedSway = useLiveQuery(async () => (await getSetting(deps.db, 'plantSway')) ?? DEFAULT_PLANT_SWAY, [deps.db]);
+  const { value: sway, set: setSway } = useOptimisticValue<PlantSway | undefined>(
+    storedSway,
+    (v) => setSetting(deps.db, 'plantSway', v!),
+    (e) => setError(errorText(e, t)),
+  );
+
   // màn Nhắc việc mở từ nút chuông dưới chậu, thay chỗ màn Hôm nay; Back Android về Hôm nay
   useBackHandler(showReminders, () => setShowReminders(false), 'screen');
 
@@ -274,6 +285,7 @@ export function TodayScreen() {
           />
           <SkyOptions
             speech={day.isRestDay || showSpeech === undefined ? null : { on: showSpeech, toggle: toggleSpeech }}
+            sway={day.isRestDay || !sway ? null : { value: sway, cycle: () => setSway(nextSway(sway)) }}
             onError={setError}
           />
           <PlantScene
@@ -286,6 +298,7 @@ export function TodayScreen() {
             mood={mood}
             mode={day.isRestDay ? 'sleeping' : 'plant'}
             bounceKey={waterKey + tapKey}
+            sway={sway}
             bugId={shownBug}
             bugEntrance
           >

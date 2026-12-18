@@ -196,6 +196,8 @@ export const vi = {
     closeOptions: 'Thu tuỳ chọn hiển thị',
     speechShort: 'Lời cây',
     showWeather: 'Hiện thời tiết',
+    sway: (level: string) => `Đung đưa: ${level}`,
+    swayLevels: { gentle: 'Nhẹ', bouncy: 'Nhún', off: 'Tắt' },
     showSpeech: 'Hiện lời cây nói',
     tapPlant: 'Chạm vào cây',
     changePlantPot: 'Đổi cây & chậu',

@@ -93,6 +93,32 @@ describe('PlantScene hiệu ứng đổi màu cây dùng bộ lọc SVG (Safari 
   });
 });
 
+describe('PlantScene đung đưa', () => {
+  const swayOf = (c: HTMLElement) => c.querySelector('[data-part="plant-sway"]');
+
+  it.each(['gentle', 'bouncy'] as const)('mức %s: lớp cây nằm trong nhóm đung đưa, chậu và côn trùng đứng ngoài', (sway) => {
+    const { container } = render(<PlantScene plantId="corn" potId="rattan" stage="bloom" specialId="gold" mood="smile" bugId="bee" sway={sway} />);
+    const g = swayOf(container)!;
+    expect(g).toHaveClass('plant-sway', `plant-sway--${sway}`);
+    // bộ lọc đổi màu vẫn ở lớp cây bên trong
+    expect(g.querySelector(':scope > [data-part="plant-layer"]')!.hasAttribute('filter')).toBe(true);
+    expect(g.parentElement).toBe(screen.getByTestId('plant-scene'));
+    expect(g.contains(screen.getByTestId('habit-bug'))).toBe(false);
+  });
+
+  it('mặc định (Lịch, Khu vườn, bảng chọn) và mức tắt thì đứng im', () => {
+    const { container, rerender } = render(<PlantScene plantId="corn" potId="rattan" stage="bloom" specialId={null} mood="smile" />);
+    expect(container.querySelector('.plant-sway')).toBeNull();
+    rerender(<PlantScene plantId="corn" potId="rattan" stage="bloom" specialId={null} mood="smile" sway="off" />);
+    expect(container.querySelector('.plant-sway')).toBeNull();
+  });
+
+  it.each(['sleeping', 'wilted'] as const)('%s thì không đung đưa', (mode) => {
+    const { container } = render(<PlantScene plantId="corn" potId="rattan" stage="seed" specialId={null} mood="sleep" mode={mode} sway="bouncy" />);
+    expect(container.querySelector('.plant-sway')).toBeNull();
+  });
+});
+
 describe('PlantScene côn trùng thói quen', () => {
   it('bugId thì vẽ côn trùng có data-bug; không có thì không vẽ', () => {
     const { rerender } = render(<PlantScene plantId="corn" potId="rattan" stage="bloom" specialId={null} mood="smile" bugId="bee" />);

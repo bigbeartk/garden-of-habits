@@ -4,21 +4,24 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useBackHandler } from '../app/back';
 import { useDeps } from '../app/deps';
 import { getSetting, setSetting } from '../db/settings';
+import type { PlantSway } from '../domain/types';
 import { useCloseOnOutside } from '../hooks/useCloseOnOutside';
 import { useOptimisticToggle } from '../hooks/useOptimisticToggle';
 import { useI18n } from '../i18n/I18nProvider';
 import { errorText } from '../i18n/errors';
-import { CloseIcon, OptionsIcon, SpeechIcon, WeatherIcon } from './icons';
+import { CloseIcon, OptionsIcon, SpeechIcon, SwayIcon, WeatherIcon } from './icons';
 import { trayIconMotion, trayItemMotion, trayMotion } from './trayMotion';
 import { WeatherPlaceSheet } from './WeatherPlaceSheet';
 
 /**
  * Nút tròn góc phải trên trời Hôm nay: bấm thì dải công tắc trượt ra bên trái (như menu nổi) để ẩn/hiện
- * lời cây nói và thời tiết. Gạt công tắc không đóng dải; chạm ra ngoài thì thu lại.
+ * lời cây nói và thời tiết, đổi mức đung đưa của cây. Gạt công tắc không đóng dải; chạm ra ngoài thì thu lại.
  * `speech` = null: không có công tắc lời cây (ngày nghỉ, hoặc chưa đọc xong setting).
+ * `sway` = null: không có ô Đung đưa (cùng hai trường hợp đó); ô có 3 mức nên là nút thường, không phải switch.
  */
-export function SkyOptions({ speech, onError }: {
+export function SkyOptions({ speech, sway, onError }: {
   speech: { on: boolean; toggle: () => void } | null;
+  sway: { value: PlantSway; cycle: () => void } | null;
   onError: (msg: string) => void;
 }) {
   const { t } = useI18n();
@@ -53,8 +56,12 @@ export function SkyOptions({ speech, onError }: {
   }
 
   const items = [
-    speech && { id: 'speech', on: speech.on, toggle: speech.toggle, name: t.today.showSpeech, label: t.today.speechShort, icon: <SpeechIcon size={24} off={!speech.on} /> },
-    saved && { id: 'weather', on: weatherOn, toggle: toggleWeather, name: t.today.showWeather, label: t.weather.title, icon: <WeatherIcon size={24} off={!weatherOn} /> },
+    speech && { id: 'speech', isSwitch: true, on: speech.on, toggle: speech.toggle, name: t.today.showSpeech, label: t.today.speechShort, icon: <SpeechIcon size={24} off={!speech.on} /> },
+    sway && {
+      id: 'sway', on: sway.value !== 'off', toggle: sway.cycle, isSwitch: false,
+      name: t.today.sway(t.today.swayLevels[sway.value]), label: t.today.swayLevels[sway.value], icon: <SwayIcon size={24} off={sway.value === 'off'} />,
+    },
+    saved && { id: 'weather', isSwitch: true, on: weatherOn, toggle: toggleWeather, name: t.today.showWeather, label: t.weather.title, icon: <WeatherIcon size={24} off={!weatherOn} /> },
   ].filter((x) => !!x);
 
   return (
@@ -66,8 +73,7 @@ export function SkyOptions({ speech, onError }: {
               <motion.button
                 key={x.id}
                 type="button"
-                role="switch"
-                aria-checked={x.on}
+                {...(x.isSwitch ? { role: 'switch', 'aria-checked': x.on } : {})}
                 aria-label={x.name}
                 className={`fnav__tab sky-options__item${x.on ? ' is-on' : ''}`}
                 onClick={x.toggle}

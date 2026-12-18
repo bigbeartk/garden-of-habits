@@ -10,7 +10,7 @@ import { getStageArt, getStyle } from '../content/plants/styles';
 import { getPot } from '../content/pots/registry';
 import { getSpecial } from '../content/specials/registry';
 import type { GrowthStage } from '../domain/growth';
-import { BASE_STYLE_ID } from '../domain/types';
+import { BASE_STYLE_ID, type PlantSway } from '../domain/types';
 import { useI18n } from '../i18n/I18nProvider';
 import './scene.css';
 
@@ -27,6 +27,8 @@ export interface PlantSceneProps {
   mode?: SceneMode;
   /** đổi số này để cây nhún nhảy một lần */
   bounceKey?: number;
+  /** cây đung đưa quanh gốc (chỉ màn Hôm nay bật; Lịch phải đứng im để ảnh chia sẻ khớp màn hình) */
+  sway?: PlantSway;
   className?: string;
   title?: string;
   testId?: string;
@@ -38,7 +40,7 @@ export interface PlantSceneProps {
 }
 
 export function PlantScene({
-  plantId, potId, stage, specialId, styleId, mood, mode = 'plant', bounceKey = 0, className, title, testId, bugId, bugEntrance = false, children,
+  plantId, potId, stage, specialId, styleId, mood, mode = 'plant', bounceKey = 0, sway = 'off', className, title, testId, bugId, bugEntrance = false, children,
 }: PlantSceneProps) {
   const { tr } = useI18n();
   const species = getSpecies(plantId);
@@ -74,6 +76,8 @@ export function PlantScene({
       {mode === 'sleeping' && <SleepingSeed />}
       {mode === 'wilted' && <WiltedPlant />}
       {mode === 'plant' && (
+        // nhóm đung đưa ở ngoài: không đè transform của cú nảy, không đụng bộ lọc màu
+        <g data-part="plant-sway" className={sway === 'off' ? undefined : `plant-sway plant-sway--${sway}`}>
         <g data-part="plant-layer" filter={PlantFilter ? `url(#${filterId})` : undefined}>
         <motion.g
           key={bounceKey}
@@ -85,6 +89,7 @@ export function PlantScene({
           <ArtView art={look.art} />
           <Face mood={mood} faceStyle={look.faceStyle} {...look.faceAnchor} />
         </motion.g>
+        </g>
         </g>
       )}
       {Overlay && <Overlay />}

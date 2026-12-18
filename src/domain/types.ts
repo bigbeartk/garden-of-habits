@@ -117,6 +117,9 @@ export type MenuIconKind = 'flower' | 'cat' | 'dog' | 'grass' | 'rain' | 'gamer'
 /** Lựa chọn icon nút menu trong Cài đặt: 'auto' = theo hình nền lịch. */
 export type MenuIconChoice = 'auto' | MenuIconKind;
 
+/** Cây ở màn Hôm nay đung đưa: tắt, gió nhẹ, hoặc nhún nhảy. */
+export type PlantSway = 'off' | 'gentle' | 'bouncy';
+
 export interface CalendarBg {
   mime: string;
   data: ArrayBuffer;

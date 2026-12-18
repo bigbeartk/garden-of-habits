@@ -440,6 +440,23 @@ describe('TodayScreen lời cây nói của ngày', () => {
     await waitFor(async () => expect(await getSetting(deps.db, 'showPlantSpeech')).toBe(true));
   });
 
+  it('cây đung đưa nhẹ lúc đầu; chạm ô Đung đưa đổi Nhẹ → Nhún → Tắt → Nhẹ và nhớ lại', async () => {
+    const { deps, user } = await setupDay({ speech: 'Xin chào' });
+    const swayClass = () => document.querySelector('[data-part="plant-sway"]')?.getAttribute('class');
+    await waitFor(() => expect(swayClass()).toContain('plant-sway--gentle'));
+    await user.click(screen.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }));
+    await user.click(await screen.findByRole('button', { name: 'Đung đưa: Nhẹ' }));
+    expect(swayClass()).toContain('plant-sway--bouncy');
+    // bấm tiếp ngay, không chờ lưu xong; dải vẫn mở
+    await user.click(screen.getByRole('button', { name: 'Đung đưa: Nhún' }));
+    expect(document.querySelector('.plant-sway')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Đung đưa: Tắt' })).toBeInTheDocument();
+    await waitFor(async () => expect(await getSetting(deps.db, 'plantSway')).toBe('off'));
+    expect(document.querySelector('.plant-sway')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Đung đưa: Tắt' }));
+    await waitFor(async () => expect(await getSetting(deps.db, 'plantSway')).toBe('gentle'));
+  });
+
   it('đang ẩn thì câu khi chạm cây vẫn hiện tạm', async () => {
     const { deps } = makeDeps(new Date(2026, 9, 2, 10, 0), CATALOG);
     await setSetting(deps.db, 'showPlantSpeech', false);
@@ -459,6 +476,7 @@ describe('TodayScreen lời cây nói của ngày', () => {
     await user.click(screen.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }));
     expect(await screen.findByRole('switch', { name: 'Hiện thời tiết' })).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Hiện lời cây nói' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Đung đưa/ })).not.toBeInTheDocument();
   });
 
   it('bảng ghi chú không còn công tắc Cây nói ghi chú', async () => {

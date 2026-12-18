@@ -37,7 +37,7 @@ Todo nuôi cây, **ba bản dùng chung mã nguồn**: **PWA iOS** (Safari), **P
 - Thay đổi giao diện phải chạy E2E trên **WebKit**: Chrome không bắt được lỗi bố cục riêng của Safari.
 - Làm theo TDD: viết test đỏ trước, rồi mới sửa code. Soát hình bằng ảnh chụp WebKit khổ iPhone 13.
 - Test hay chập chờn khi chưa chờ ghi IndexedDB xong (reload ngay sau khi gõ) hoặc chờ một trong hai `useLiveQuery`: chờ trạng thái cuối cùng hiện ra trên giao diện.
-- **Nút gạt/toggle đọc từ DB phải giữ state cục bộ (optimistic)**, nếu không bấm nhanh hai lần sẽ sai: dùng `useOptimisticToggle(stored, save, onError)` (`src/hooks/`), nó **bỏ qua giá trị DB báo về khi còn lần lưu chưa xong** (kết quả đọc cũ về muộn từng làm công tắc nhảy ngược, test chập chờn trên CI), lưu xong thì lại theo DB, lưu lỗi thì quay về giá trị DB. Đừng viết `useEffect(() => setOn(stored), [stored])` trần. Đang dùng ở `SettingSwitch`, công tắc ☀ của Nhắc việc và ô hôm nay của bảng thói quen tuần (chip thói quen ở Hôm nay giữ state cục bộ riêng trong `HabitStrip`).
+- **Nút gạt/toggle đọc từ DB phải giữ state cục bộ (optimistic)**, nếu không bấm nhanh hai lần sẽ sai: dùng `useOptimisticToggle(stored, save, onError)` (`src/hooks/`), nó **bỏ qua giá trị DB báo về khi còn lần lưu chưa xong** (kết quả đọc cũ về muộn từng làm công tắc nhảy ngược, test chập chờn trên CI), lưu xong thì lại theo DB, lưu lỗi thì quay về giá trị DB. Giá trị nhiều mức (vd. `plantSway`) dùng `useOptimisticValue` cùng file. Đừng viết `useEffect(() => setOn(stored), [stored])` trần. Đang dùng ở `SettingSwitch`, công tắc ☀ của Nhắc việc và ô hôm nay của bảng thói quen tuần (chip thói quen ở Hôm nay giữ state cục bộ riêng trong `HabitStrip`).
 
 ## Máy hỗ trợ & bố cục nhiều cỡ màn
 
@@ -118,7 +118,8 @@ src/
 
 ### Cây nói, chạm, khen
 - **Lời cây nói của ngày** (`DayRecord.speech`, `content/sayings.ts`, `data-kind="daily"`, tối đa 3 dòng): lần đầu mở Hôm nay mà ngày chưa có `speech`, `TodayScreen` chọn bằng `pickSaying` (`COMMON_SAYINGS` + `species.sayings`) rồi lưu qua `setDaySpeech` (chỉ hôm nay, cắt khoảng trắng, tối đa `SPEECH_MAX` = 100). Đã có `speech` (kể cả `''`) thì không chọn lại; rỗng thì bong bóng mờ mời viết (`data-empty`). Chạm bong bóng (`Sửa lời cây nói`) thì thành ô `Lời cây nói` tại chỗ: Enter/rời ô lưu, Shift+Enter xuống dòng, Escape huỷ; đang sửa thì câu tạm không chen vào. Ẩn/hiện bằng công tắc `Hiện lời cây nói` trong *Tuỳ chọn trên trời* (setting `showPlantSpeech`, mặc định bật, có trong sao lưu; state cục bộ, **chưa đọc xong setting thì chưa hiện bong bóng** để khỏi nháy). Đang ẩn thì câu khen/chạm vẫn hiện tạm. Ngày nghỉ: không có lời của ngày, không có công tắc này. Đổi ngôn ngữ không dịch lời đã lưu.
-- **Tuỳ chọn trên trời** (`components/SkyOptions.tsx`): nút tròn góc phải trên màn Hôm nay (`Mở tuỳ chọn hiển thị` / `Thu tuỳ chọn hiển thị`), bấm thì dải công tắc (`role="switch"`) trượt ra bên trái như menu nổi (chung `trayMotion.ts`, `useCloseOnOutside`): `Hiện lời cây nói` và `Hiện thời tiết` (`showWeather`, cùng setting với Cài đặt). Gạt không đóng dải; chạm ra ngoài / Back thì thu. Chưa chọn thành phố thì công tắc thời tiết hiện tắt, bật lên mở `WeatherPlaceSheet` (bảng chọn thành phố, dùng chung với `WeatherCard`).
+- **Tuỳ chọn trên trời** (`components/SkyOptions.tsx`): nút tròn góc phải trên màn Hôm nay (`Mở tuỳ chọn hiển thị` / `Thu tuỳ chọn hiển thị`), bấm thì dải công tắc (`role="switch"`) trượt ra bên trái như menu nổi (chung `trayMotion.ts`, `useCloseOnOutside`): `Hiện lời cây nói` và `Hiện thời tiết` (`showWeather`, cùng setting với Cài đặt). Gạt không đóng dải; chạm ra ngoài / Back thì thu. Chưa chọn thành phố thì công tắc thời tiết hiện tắt, bật lên mở `WeatherPlaceSheet` (bảng chọn thành phố, dùng chung với `WeatherCard`). Ô thứ ba `Đung đưa: Nhẹ/Nhún/Tắt` là nút thường, mỗi lần chạm đổi một mức.
+- **Cây đung đưa** (setting `plantSway`, `domain/plantSway.ts`, spec `docs/superpowers/specs/2026-12-18-plant-sway-design.md`): **chỉ màn Hôm nay** truyền `sway` cho `PlantScene`; nơi khác mặc định `off` (Lịch phải đứng im để ảnh chia sẻ khớp màn hình). CSS keyframes trong `scene.css` trên `<g data-part="plant-sway">` **bọc ngoài** `plant-layer`, quay quanh (100, 160); đừng gộp vào `motion.g` (bị tạo lại mỗi lần nảy). Ngày nghỉ và giảm chuyển động: đứng im. Dáng cây mới phải soát cả lúc nghiêng ±4°.
 - **Chạm vào cây:** nút trong suốt `Chạm vào cây` (`.today__plant-tap`, phủ đúng khung cây, không lấn hàng nút). Cây cười (`data-mood="smile"`), nảy và nói ~3,5 giây (`data-kind="tap"`): `pickTap` từ `COMMON_TAPS` + `species.taps`, không lặp câu vừa nói. Ngày nghỉ: cây vẫn ngủ, nói `SLEEPY_TAPS`.
 - **Cây khen:** xong một việc thì cây cười và khen ~3,5 giây (`pickPraise`: `COMMON_PRAISES` + `species.praises`); xong việc cuối (vừa ra hoa) dùng `BLOOM_PRAISES`. Câu khen/chạm hiện tạm trong cùng bong bóng rồi quay về lời của ngày.
 - **Câu tạm (khen/chạm) và khung ✨ giới thiệu có `pointer-events: none`**: câu dài phủ xuống thân cây từng nuốt mất cú chạm; riêng bong bóng lời của ngày bắt chạm (để sửa), nó chỉ 3 dòng và ẩn được.
@@ -414,6 +415,7 @@ menuIcon: 'auto' | 'flower' | 'cat' | 'dog' | 'grass' | 'rain' | 'gamer' | 'hear
 showCalendarBgButton: boolean                        // không có = bật
 showNoteDot:  boolean                                // chấm đỏ ở ô lịch ngày có ghi chú; không có = bật
 showPlantSpeech: boolean                             // hiện bong bóng lời cây nói của ngày; không có = BẬT
+plantSway: 'off' | 'gentle' | 'bouncy'               // cây ở Hôm nay đung đưa; không có = gentle; có trong sao lưu (gộp: chỉ lấy khi máy chưa có)
 showHabitStrip: boolean                              // hiện dải thói quen ở màn Hôm nay; không có = BẬT
 showWeather:  boolean                                // bầu trời theo thời tiết; không có = BẬT
 weatherPlace: { name, region, country, lat, lon }    // thành phố đã chọn; có trong sao lưu (gộp: chỉ lấy khi máy chưa có)
@@ -455,7 +457,8 @@ Tên file: `chau-cay-backup-YYYY-MM-DD.json`. Khi lưu, app mở menu Chia sẻ 
   "unlockedStyles": ["sunflower|mini", ...],      // tuỳ chọn; file cũ không có (ngày có thể có "styleId", "bugId")
   "unlockedPlants": ["tomato", ...],             // tuỳ chọn; file cũ không có
   "language": "vi",                               // tuỳ chọn; file cũ không có
-  "menuIcon": "auto"                              // tuỳ chọn; file cũ không có
+  "menuIcon": "auto",                             // tuỳ chọn; file cũ không có
+  "plantSway": "gentle"                           // tuỳ chọn; file cũ không có
 }
 ```
 

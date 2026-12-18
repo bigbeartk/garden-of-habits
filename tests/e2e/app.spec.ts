@@ -782,6 +782,55 @@ test('lời cây nói: chạm bong bóng để sửa, ẩn/hiện được nhớ
   await expect(page.getByTestId('speech-bubble')).toHaveText('Hôm nay mình cùng cố gắng nha');
 });
 
+test('cây đung đưa quanh gốc, chậu đứng yên; Tắt thì dừng và nhớ sau khi tải lại (WebKit)', async ({ page }) => {
+  await page.clock.setFixedTime(at('2026-10-02T10:00:00'));
+  await page.goto('/');
+  await openToday(page);
+  await closeMenu(page);
+  const sway = page.locator('[data-part="plant-sway"]');
+  await expect(sway).toHaveClass(/plant-sway--gentle/);
+  /** Dừng animation tại một thời điểm rồi đo: góc nghiêng, và gốc cây (100,160) lệch bao nhiêu so với khung SVG. */
+  const poseAt = (ms: number) =>
+    sway.evaluate((el, t) => {
+      const g = el as unknown as SVGGElement;
+      const anim = g.getAnimations()[0];
+      anim.pause();
+      anim.currentTime = t;
+      const m = new DOMMatrix(getComputedStyle(g).transform);
+      const [ox, oy] = getComputedStyle(g).transformOrigin.split(' ').map(parseFloat);
+      return { deg: (Math.atan2(m.b, m.a) * 180) / Math.PI, ox, oy };
+    }, ms);
+  const a = await poseAt(3750);
+  const b = await poseAt(1250);
+  expect(a.deg).toBeCloseTo(-2, 1);
+  expect(b.deg).toBeCloseTo(2, 1);
+  expect([a.ox, a.oy]).toEqual([100, 160]);
+  // chậu nằm ngoài nhóm đung đưa
+  expect(await sway.evaluate((el) => el.parentElement!.getAttribute('data-testid'))).toBe('plant-scene');
+
+  await page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }).click();
+  await page.getByRole('button', { name: 'Đung đưa: Nhẹ' }).click();
+  await expect(sway).toHaveClass(/plant-sway--bouncy/);
+  await page.getByRole('button', { name: 'Đung đưa: Nhún' }).click();
+  await expect(page.getByRole('button', { name: 'Đung đưa: Tắt' })).toBeVisible();
+  await expect(page.locator('.plant-sway')).toHaveCount(0);
+  await page.waitForTimeout(300); // ghi IndexedDB xong
+  await page.reload();
+  await openToday(page);
+  await page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }).click();
+  await expect(page.getByRole('button', { name: 'Đung đưa: Tắt' })).toBeVisible();
+  await expect(page.locator('.plant-sway')).toHaveCount(0);
+});
+
+test('giảm chuyển động: cây không đung đưa', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(at('2026-10-02T10:00:00'));
+  await page.goto('/');
+  await openToday(page);
+  await expect(page.locator('.plant-sway')).toHaveCount(1);
+  await expect(page.locator('.plant-sway')).toHaveCSS('animation-name', 'none');
+});
+
 test('Khu vườn gọn: công tắc thu trong nút Tuỳ chọn, tóm tắt một dòng kể cả số lớn (WebKit)', async ({ page }) => {
   await page.clock.setFixedTime(at('2026-10-02T10:00:00'));
   await page.goto('/');

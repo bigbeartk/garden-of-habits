@@ -494,6 +494,30 @@ describe('sao lưu icon nút menu', () => {
   });
 });
 
+describe('sao lưu mức đung đưa của cây', () => {
+  it('giữ plantSway khi khôi phục; gộp chỉ lấy khi máy chưa chọn; file cũ không có vẫn đọc được', async () => {
+    const src = makeDb();
+    await setSetting(src, 'plantSway', 'bouncy');
+    const r = parseBackup(serializeBackup(await createBackup(src, 1)));
+    if (!r.ok) throw new Error(r.error);
+    const dst = makeDb();
+    await restoreBackup(dst, r.backup, 'merge');
+    expect(await getSetting(dst, 'plantSway')).toBe('bouncy');
+    const mine = makeDb();
+    await setSetting(mine, 'plantSway', 'off');
+    await restoreBackup(mine, r.backup, 'merge');
+    expect(await getSetting(mine, 'plantSway')).toBe('off');
+    await restoreBackup(mine, r.backup, 'replace');
+    expect(await getSetting(mine, 'plantSway')).toBe('bouncy');
+
+    const old = parseBackup(serializeBackup(await createBackup(makeDb(), 1)));
+    if (!old.ok) throw new Error(old.error);
+    expect(old.backup.plantSway).toBeUndefined();
+    await restoreBackup(mine, old.backup, 'replace');
+    expect(await getSetting(mine, 'plantSway')).toBeUndefined();
+  });
+});
+
 describe('thói quen trong sao lưu', () => {
   const H = { id: 'h1', name: 'Uống nước', icon: '💧', color: 'sky' as const, weekdays: [1, 3], order: 0, startDate: '2026-10-01', createdAt: 1, updatedAt: 1 };
 

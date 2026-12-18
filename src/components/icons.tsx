@@ -452,6 +452,19 @@ export function SpeechIcon({ size, off }: { size?: number; off?: boolean }) {
   );
 }
 
+/** Cây đung đưa: mầm cây nghiêng trong gió; `off` = đang tắt */
+export function SwayIcon({ size, off }: { size?: number; off?: boolean }) {
+  return (
+    <Svg name="sway" size={size}>
+      <path d="M13 28 C13 21 14 17 18 13" fill="none" {...STROKE} />
+      <path d="M18 13 C16 7 20 3 26 4 C27 10 24 14 18 13 Z" fill="#BFE8C9" {...STROKE} />
+      <path d="M14 20 C8 20 5 16 6 11 C12 11 15 15 14 20 Z" fill="#BFE8C9" {...STROKE} />
+      <path d="M21 20 h6 M19 25 h5" fill="none" {...STROKE} />
+      {off && <path d="M5 5 L27 27" stroke="#E86A7E" strokeWidth={2.6} strokeLinecap="round" />}
+    </Svg>
+  );
+}
+
 /** Thời tiết: mặt trời ló sau đám mây; `off` = đang ẩn */
 export function WeatherIcon({ size, off }: { size?: number; off?: boolean }) {
   return (

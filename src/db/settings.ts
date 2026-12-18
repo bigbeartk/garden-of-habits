@@ -1,5 +1,5 @@
 import type { PlantDB } from './db';
-import type { CalendarBg, CalendarTheme, GardenView, MenuIconChoice } from '../domain/types';
+import type { CalendarBg, CalendarTheme, GardenView, MenuIconChoice, PlantSway } from '../domain/types';
 import type { Lang } from '../i18n/lang';
 import type { WeatherNow, WeatherPlace } from '../domain/weather';
 
@@ -16,6 +16,8 @@ export interface SettingsShape {
   showNoteDot: boolean;
   /** hiện bong bóng lời cây nói của ngày ở màn Hôm nay (mặc định: có) */
   showPlantSpeech: boolean;
+  /** cây ở màn Hôm nay đung đưa kiểu nào; không có = 'gentle' */
+  plantSway: PlantSway;
   /** hiện dải thói quen ở màn Hôm nay (mặc định: có); tắt thì vẫn xem/quản lý ở Khu vườn */
   showHabitStrip: boolean;
   /** màn Khu vườn chỉ hiện luống có ít nhất 1 ngày (mặc định: không) */

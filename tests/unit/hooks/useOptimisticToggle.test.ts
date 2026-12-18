@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { useOptimisticToggle } from '../../../src/hooks/useOptimisticToggle';
+import { useOptimisticToggle, useOptimisticValue } from '../../../src/hooks/useOptimisticToggle';
 
 function deferred() {
   let resolve!: () => void;
@@ -8,6 +8,25 @@ function deferred() {
   const promise = new Promise<void>((res, rej) => { resolve = res; reject = rej; });
   return { promise, resolve, reject };
 }
+
+describe('useOptimisticValue', () => {
+  it('giữ giá trị nhiều mức lúc đang lưu, lưu lỗi thì về giá trị DB', async () => {
+    const d = deferred();
+    const onError = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ stored }) => useOptimisticValue<string | undefined>(stored, () => d.promise, onError),
+      { initialProps: { stored: undefined as string | undefined } },
+    );
+    expect(result.current.value).toBeUndefined();
+    rerender({ stored: 'a' });
+    expect(result.current.value).toBe('a');
+    act(() => result.current.set('b'));
+    expect(result.current.value).toBe('b');
+    await act(async () => { d.reject(new Error('hỏng')); await d.promise.catch(() => {}); await Promise.resolve(); });
+    expect(onError).toHaveBeenCalled();
+    expect(result.current.value).toBe('a');
+  });
+});
 
 describe('useOptimisticToggle', () => {
   it('bấm nhanh hai lần: giá trị DB cũ về muộn (lúc còn đang lưu) không làm công tắc nhảy ngược', async () => {

@@ -186,6 +186,8 @@ export const en: Messages = {
     closeOptions: 'Close display options',
     speechShort: 'Words',
     showWeather: 'Show weather',
+    sway: (level: string) => `Sway: ${level}`,
+    swayLevels: { gentle: 'Gentle', bouncy: 'Bouncy', off: 'Off' },
     showSpeech: "Show plant's words",
     tapPlant: 'Tap the plant',
     changePlantPot: 'Change plant & pot',

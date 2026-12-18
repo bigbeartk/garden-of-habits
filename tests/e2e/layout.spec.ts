@@ -219,6 +219,7 @@ test('Hôm nay: hàng 4 nút hiện đủ, danh sách đủ cao, việc cuối k
   // dải tuỳ chọn trên trời trượt ra bên trái, nằm trọn trong màn và dưới tai thỏ
   await page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }).click();
   await expect(page.getByRole('switch', { name: 'Hiện thời tiết' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Đung đưa/ })).toBeVisible();
   await page.waitForTimeout(600);
   const tray = await box(page, '#sky-options-tray');
   const close = await box(page, page.getByRole('button', { name: 'Thu tuỳ chọn hiển thị' }));
@@ -396,6 +397,17 @@ test('Tiếng Anh (chữ dài hơn): các tab và menu vẫn vừa khổ màn', 
     await expect(page.getByTestId(ready)).toBeAttached();
     await expectFits(page, `EN · ${tab}`);
     await shot(page, `en-${tab.toLowerCase()}`);
+    if (tab === 'Today') {
+      // chữ dài nhất của ô Đung đưa, dải đủ 3 ô
+      await page.getByRole('button', { name: 'Open display options' }).click();
+      await page.getByRole('button', { name: 'Sway: Gentle' }).click();
+      await expect(page.getByRole('button', { name: 'Sway: Bouncy' })).toBeVisible();
+      await page.waitForTimeout(600);
+      expect((await box(page, '#sky-options-tray')).x, 'EN · dải tuỳ chọn tràn mép trái').toBeGreaterThanOrEqual(0);
+      await expectFits(page, 'EN · tuỳ chọn mở');
+      await shot(page, 'en-today-options');
+      await page.getByRole('button', { name: 'Close display options' }).click();
+    }
   }
   await goTabEn('Garden');
   await page.getByRole('button', { name: 'Close menu' }).click();
