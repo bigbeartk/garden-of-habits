@@ -294,7 +294,6 @@ export const vi = {
     making: 'Đang tạo ảnh…',
     failed: 'Không tạo được ảnh. Thử lại nhé.',
     alt: 'Ảnh tờ lịch',
-    blooms: (n: number) => `${n} ngày cây ra hoa 🌸`,
   },
   weather: {
     title: 'Thời tiết',

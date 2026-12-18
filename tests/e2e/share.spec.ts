@@ -21,7 +21,7 @@ function backup(theme: string) {
 }
 
 for (const theme of ['default', 'cat', 'dog', 'grass', 'rain', 'gamer', 'photo']) {
-  test(`ảnh chia sẻ 1080×1920, nền ${theme}`, async ({ page }) => {
+  test(`ảnh chia sẻ y hệt màn hình, nền ${theme}`, async ({ page, browserName }, info) => {
     await page.clock.setFixedTime(new Date(2026, 10, 30, 10, 0));
     await page.goto('./');
     const open = page.getByRole('button', { name: 'Mở menu' });
@@ -32,22 +32,63 @@ for (const theme of ['default', 'cat', 'dog', 'grass', 'rain', 'gamer', 'photo']
     await expect(page.getByText(/Đã khôi phục/)).toBeVisible();
     await page.getByRole('button', { name: 'Quay lại Lịch' }).click();
 
-    await page.getByRole('button', { name: 'Chia sẻ lịch' }).click();
+    const toggle = page.getByRole('button', { name: 'Chia sẻ lịch' });
+    await expect(page.getByTestId('mini-plant').first()).toBeVisible();
+    await expect(page.locator('.screen--calendar')).toHaveAttribute('data-theme', theme);
+    await expect(page.locator('#fnav-tabs')).toHaveCount(0);
+    // WebKit của Playwright trên Windows không vẽ backdrop-filter (Safari thật có): kính mờ so ở Chromium
+    if (browserName === 'webkit') await page.addStyleTag({ content: '.is-glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }' });
+    // cho mọi chuyển động dừng ở một khung hình để chụp hai lần ra cùng một cảnh
+    await page.evaluate(() => {
+      for (const x of document.getAnimations()) {
+        x.pause();
+        x.currentTime = 2600;
+      }
+      document.querySelectorAll('svg').forEach((s) => s.pauseAnimations());
+    });
+    const real = await page.screenshot();
+    await toggle.click();
     const img = page.getByRole('img', { name: 'Ảnh tờ lịch' });
     await expect(img).toBeVisible({ timeout: 20_000 });
-    const { width, height, data } = await img.evaluate(async (el: HTMLImageElement) => {
-      await el.decode();
-      const blob = await (await fetch(el.src)).blob();
-      const data = await new Promise<string>((r) => {
-        const fr = new FileReader();
-        fr.onload = () => r(fr.result as string);
-        fr.readAsDataURL(blob);
-      });
-      return { width: el.naturalWidth, height: el.naturalHeight, data };
-    });
-    expect([width, height]).toEqual([1080, 1920]);
-    mkdirSync('test-results/share', { recursive: true });
-    writeFileSync(`test-results/share/${theme}.png`, Buffer.from(data.split(',')[1], 'base64'));
+    const result = await img.evaluate(async (el: HTMLImageElement, real64) => {
+      const pixels = async (image: HTMLImageElement) => {
+        await image.decode();
+        const c = document.createElement('canvas');
+        c.width = image.naturalWidth;
+        c.height = image.naturalHeight;
+        const ctx = c.getContext('2d')!;
+        ctx.drawImage(image, 0, 0);
+        return { c, ctx, d: ctx.getImageData(0, 0, c.width, c.height) };
+      };
+      const screenImg = new Image();
+      screenImg.src = `data:image/png;base64,${real64}`;
+      const a = await pixels(screenImg);
+      const b = await pixels(el);
+      const shared = b.c.toDataURL().split(',')[1];
+      let off = 0, sum = 0;
+      const W = a.c.width, A = a.d.data, B = b.d.data.slice();
+      const at = (i: number, j: number) => Math.max(Math.abs(A[i] - B[j]), Math.abs(A[i + 1] - B[j + 1]), Math.abs(A[i + 2] - B[j + 2]));
+      // viền có thể lệch dưới 1 điểm ảnh (máy có tỉ lệ lẻ): chỉ tính là khác khi cả 8 điểm quanh đó cũng khác
+      const reallyOff = (i: number) => [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1].every((k) => !(at(i, i + k * 4) <= 32));
+      const n = a.d.data.length / 4;
+      for (let i = 0; i < a.d.data.length; i += 4) {
+        const diff = at(i, i);
+        sum += diff;
+        if (diff > 32 && reallyOff(i)) off++;
+        b.d.data[i] = b.d.data[i + 1] = b.d.data[i + 2] = 255 - Math.min(255, diff * 4);
+      }
+      b.ctx.putImageData(b.d, 0, 0);
+      return { size: [b.c.width, b.c.height], want: [a.c.width, a.c.height], off: off / n, mean: sum / n, shared, diff: b.c.toDataURL().split(',')[1] };
+    }, real.toString('base64'));
+    const out = `test-results/share/${info.project.name}`;
+    mkdirSync(out, { recursive: true });
+    writeFileSync(`${out}/${theme}.png`, Buffer.from(result.shared, 'base64'));
+    writeFileSync(`${out}/${theme}-screen.png`, real);
+    writeFileSync(`${out}/${theme}-diff.png`, Buffer.from(result.diff, 'base64'));
+    console.log(`${theme}: lệch ${(result.off * 100).toFixed(3)}% điểm ảnh, trung bình ${result.mean.toFixed(3)}/255`);
+    expect(result.size).toEqual(result.want);
+    expect(result.off, 'tỉ lệ điểm ảnh khác màn hình').toBeLessThan(browserName === 'webkit' ? 0.001 : 0.01); // Chrome làm tròn vị trí khác ở tỉ lệ điểm ảnh lẻ (2,625)
+    expect(result.mean, 'độ lệch màu trung bình').toBeLessThan(browserName === 'webkit' ? 0.2 : 4);
     await expect(page.getByRole('button', { name: 'Chia sẻ', exact: true })).toBeVisible();
   });
 }

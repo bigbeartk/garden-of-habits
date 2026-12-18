@@ -426,9 +426,7 @@ test('Khu vườn: là một tab, đếm cây hôm nay, bố cục vừa khổ i
   await expect(page.getByTestId('calendar-card')).toBeVisible();
   await expect(page.locator('.cal__footer').getByRole('button', { name: 'Khu vườn' })).toHaveCount(0);
   const bgBtn = (await page.getByRole('button', { name: /Đổi hình nền lịch/ }).boundingBox())!;
-  // nút đổi nền + nút chia sẻ: cả cặp nằm giữa
-  const shareBtn = (await page.getByRole('button', { name: 'Chia sẻ lịch' }).boundingBox())!;
-  expect(Math.abs((bgBtn.x + shareBtn.x + shareBtn.width) / 2 - page.viewportSize()!.width / 2)).toBeLessThan(4);
+  expect(Math.abs(bgBtn.x + bgBtn.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(4);
   await goTab(page, 'Khu vườn');
   await closeMenu(page);
   const garden = page.getByTestId('garden');

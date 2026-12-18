@@ -173,11 +173,11 @@ Spec `docs/superpowers/specs/2026-12-17-weather-sky-design.md`; `domain/weather.
   - **Tab Thói quen:** xem *Thói quen*.
 
 ### Chia sẻ tờ lịch
-Spec `docs/superpowers/specs/2026-12-17-share-calendar-design.md`; `domain/shareCalendar.ts`, `utils/shareImage.ts`, `components/ShareSheet.tsx`.
-- Nút `Chia sẻ lịch` ở chân màn Lịch → bảng xem trước ảnh PNG 1080×1920 của **tháng đang xem** → nút `Chia sẻ` (`shareOrDownload`). Ảnh tạo xong trước khi bấm vì iOS đòi cú chạm trực tiếp mới mở menu Chia sẻ.
-- Ảnh **không mang ghi chú, chấm đỏ, số việc đã lên lịch**; chỉ cây từng ngày, số ngày ra hoa, hình nền đang chọn.
-- Vẽ bằng canvas, không thêm thư viện: cây (`MiniPlant`) và cảnh nền dựng ẩn (`.share-stage`), mỗi SVG được chép **computed style** vào bản sao rồi vẽ như ảnh. Animation CSS dừng ở mốc `FRAME_AT`. **Thêm hình nền mới thì thêm vào `SCENES`/`FRAME_AT`**; thuộc tính CSS mới dùng để vẽ (ngoài danh sách `STYLES`) phải thêm vào đó. Cụm lịch dồn lên trên, chừa phần dưới cho nhân vật của nền.
-- `tests/e2e/share.spec.ts` lưu ảnh từng nền ở `test-results/share/` để soát bằng mắt (nền video chưa có test).
+`utils/screenshot.ts`, `components/ShareSheet.tsx`; spec `docs/superpowers/specs/2026-12-17-share-calendar-design.md`.
+- **Chạm vào tên tháng** ở đầu màn Lịch (nút trong suốt `Chia sẻ lịch` phủ lên chữ, icon nhỏ bên phải; không có nút ở chân lịch, không có công tắc: chủ repo muốn bấm ngay trên Lịch mà không tốn chỗ) → bảng xem trước PNG → nút `Chia sẻ` (`shareOrDownload`). Ảnh tạo xong trước khi bấm vì iOS đòi cú chạm trực tiếp mới mở menu Chia sẻ.
+- **Ảnh phải y hệt màn Lịch đang thấy** (yêu cầu của chủ repo): đúng cỡ điểm ảnh của máy, đúng khung hình nền lúc bấm, kể cả nút, chấm ghi chú, số việc đã lên lịch. Chỉ thiếu thanh trạng thái của điện thoại và dải tab của menu đang trượt vào.
+- `captureScreen` đọc DOM đồng bộ lúc bấm (box, computed style, chữ, SVG, video) rồi vẽ lại bằng canvas; **chỉ hiểu những CSS màn Lịch đang dùng**. Thêm kiểu CSS mới vào màn Lịch / menu nổi thì bổ sung ở đó.
+- `tests/e2e/share.spec.ts` so từng điểm ảnh với `page.screenshot()` trên 7 nền, ở WebKit (`iphone-13`) và Chromium (`android-pixel`: WebKit của Playwright trên Windows không vẽ `backdrop-filter` nên kính mờ chỉ so được ở đây). Ảnh, ảnh màn hình và ảnh chỗ lệch ở `test-results/share/<project>/` (nền video chưa có test).
 
 ### Mẫu việc
 - **Màn Mẫu nằm trong Cài đặt** (thẻ "Mẫu việc" → `Quản lý mẫu` → `TemplatesScreen` thay chỗ trang Cài đặt, `onBack`). Thẻ mẫu: đặt mặc định (ngôi sao), [Thêm vào hôm nay][Sửa][Xoá]; form có 3 khối buổi + hàng `Tự thêm vào các thứ` (`WeekdayPicker`, 7 nút `aria-pressed`). Mẫu theo thứ chỉ áp dụng khi **tạo ngày mới**, không tự thêm vào hôm nay đã có.

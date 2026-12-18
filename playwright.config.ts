@@ -15,10 +15,10 @@ const iphone = (name: string, width: number, height: number, top: number, bottom
     ? { ...devices['iPhone 13'], viewport: { width, height }, defaultBrowserType: 'chromium', browserName: 'chromium', channel }
     : { ...devices['iPhone 13'], viewport: { width, height } },
 });
-// `android-pixel` chạy thêm android-pwa.spec.ts (PWA trên Chrome Android); các máy Android khác chỉ chạy layout
+// `android-pixel` chạy thêm android-pwa.spec.ts (PWA trên Chrome Android) và share.spec.ts (kính mờ thật); các máy Android khác chỉ chạy layout
 const android = (name: string, width: number, height: number, top: number, bottom: number, extra = false): Project => ({
   name,
-  testMatch: extra ? /(layout|android-pwa)\.spec\.ts/ : /layout\.spec\.ts/,
+  testMatch: extra ? /(layout|android-pwa|share)\.spec\.ts/ : /layout\.spec\.ts/,
   metadata: { safeArea: { top, bottom } },
   use: { ...devices['Pixel 7'], viewport: { width, height }, ...(channel ? { channel } : {}) },
 });

@@ -414,6 +414,13 @@ test('Lịch: nút chia sẻ và bảng xem trước ảnh vừa khổ màn', as
   await goTab(page, 'Lịch');
   await closeMenu(page);
   await expectFits(page, 'Lịch có nút chia sẻ');
+  // chạm tên tháng để chia sẻ: vùng chạm đủ cao, không đè hai nút đổi tháng
+  const share = await box(page, page.getByRole('button', { name: 'Chia sẻ lịch' }));
+  const prev = await box(page, page.getByRole('button', { name: 'Tháng trước' }));
+  const next = await box(page, page.getByRole('button', { name: 'Tháng sau' }));
+  expect(share.height, 'vùng chạm chia sẻ').toBeGreaterThanOrEqual(44);
+  expect(share.x, 'nút chia sẻ đè nút tháng trước').toBeGreaterThanOrEqual(prev.x + prev.width - 0.5);
+  expect(share.x + share.width, 'nút chia sẻ đè nút tháng sau').toBeLessThanOrEqual(next.x + 0.5);
   await page.getByRole('button', { name: 'Chia sẻ lịch' }).click();
   await expect(page.getByRole('img', { name: 'Ảnh tờ lịch' })).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(500); // bảng trượt lên xong

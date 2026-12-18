@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'motion/react';
 import { useDeps } from '../app/deps';
@@ -11,8 +11,8 @@ import { getSetting } from '../db/settings';
 import { plannedCountsInRange } from '../domain/plannedService';
 import { FutureDayScreen } from './FutureDayScreen';
 import { ChevronIcon, ShareIcon } from '../components/icons';
-import { ShareSheet } from '../components/ShareSheet';
-import { shareModel } from '../domain/shareCalendar';
+import { ShareSheet, type Shot } from '../components/ShareSheet';
+import { captureScreen } from '../utils/screenshot';
 import { useBackHandler } from '../app/back';
 
 const MAX_MONTHS_AHEAD = 12;
@@ -43,7 +43,8 @@ export function CalendarScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   /** ngày tương lai đang mở (màn giống Hôm nay để lên lịch việc) */
   const [futureDate, setFutureDate] = useState<string | null>(null);
-  const [sharing, setSharing] = useState(false);
+  const [shot, setShot] = useState<Shot | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
 
   const cells = useMemo(() => buildMonthGrid(view.year, view.month), [view]);
   const from = formatDate(new Date(view.year, view.month, 1));
@@ -82,12 +83,22 @@ export function CalendarScreen() {
     else setSelected(key);
   };
 
+  /** Chụp cả màn app đang thấy (trừ dải tab của menu nếu đang trượt vào). */
+  const share = () => {
+    const section = sectionRef.current!;
+    setShot({
+      image: captureScreen(section.closest<HTMLElement>('.app') ?? section, '#fnav-tabs'),
+      fileName: `garden-${view.year}-${String(view.month + 1).padStart(2, '0')}.png`,
+    });
+  };
+
   useBackHandler(futureDate !== null, () => setFutureDate(null), 'screen');
 
   if (futureDate) return <FutureDayScreen date={futureDate} onBack={() => setFutureDate(null)} />;
 
   return (
     <section
+      ref={sectionRef}
       className="screen screen--calendar"
       style={photoUrl ? { backgroundImage: `url(${photoUrl})` } : undefined}
       data-has-bg={theme !== 'default' ? 'true' : 'false'}
@@ -115,7 +126,13 @@ export function CalendarScreen() {
       )}
       <header className={`cal__head card${glass}`} data-testid="calendar-head">
         <button type="button" className="btn btn--round" aria-label={t.calendar.prevMonth} onClick={() => go(-1)}><ChevronIcon dir="left" size={24} /></button>
-        <h1 className="screen__title" aria-live="polite">{monthLabel(lang, view.year, view.month)}</h1>
+        {/* chạm tên tháng để chia sẻ: nút trong suốt phủ lên chữ, chỉ thêm một icon nhỏ, không tốn chỗ của lịch */}
+        <div className="cal__title">
+          <h1 className="screen__title" aria-live="polite">{monthLabel(lang, view.year, view.month)}</h1>
+          <button type="button" className="cal__share" aria-label={t.share.button} title={t.share.button} onClick={share}>
+            <ShareIcon size={18} />
+          </button>
+        </div>
         <button type="button" className="btn btn--round" aria-label={t.calendar.nextMonth} onClick={() => go(1)} disabled={atLastMonth}><ChevronIcon dir="right" size={24} /></button>
       </header>
 
@@ -158,19 +175,9 @@ export function CalendarScreen() {
 
       <div className="cal__footer">
         {showBgButton && <BackgroundPicker />}
-        <button type="button" className="cal__share" aria-label={t.share.button} title={t.share.button} onClick={() => setSharing(true)}>
-          <ShareIcon size={30} />
-        </button>
       </div>
 
-      <ShareSheet
-        open={sharing}
-        onClose={() => setSharing(false)}
-        model={shareModel(view.year, view.month, days, todayKey, firstKey)}
-        bugOf={bugOf}
-        theme={theme}
-        photo={photo ? { url: photo.url, video: !!videoUrl } : null}
-      />
+      <ShareSheet shot={shot} onClose={() => setShot(null)} />
 
       <DayDetailSheet
         dateKey={selected}

@@ -5,7 +5,7 @@ import { makeDeps, renderWithDeps } from '../helpers';
 
 const render = vi.hoisted(() => vi.fn());
 const share = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('../../../src/utils/shareImage', () => ({ renderCalendarImage: render }));
+vi.mock('../../../src/utils/screenshot', () => ({ captureScreen: render }));
 vi.mock('../../../src/db/share', () => ({ shareOrDownload: share }));
 
 describe('chia sẻ tờ lịch', () => {
@@ -25,6 +25,14 @@ describe('chia sẻ tờ lịch', () => {
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     const file = (share.mock.calls[0] as unknown as [File])[0];
     expect([file.name, file.type]).toEqual(['garden-2026-10.png', 'image/png']);
+  });
+
+  it('mở bằng cách chạm tên tháng; chân lịch không còn nút chia sẻ', async () => {
+    render.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
+    renderWithDeps(<CalendarScreen />, makeDeps().deps);
+    const button = await screen.findByRole('button', { name: 'Chia sẻ lịch' });
+    expect(screen.getByTestId('calendar-head')).toContainElement(button);
+    expect(screen.getByRole('heading', { name: 'Tháng 10, 2026' })).toBeInTheDocument();
   });
 
   it('tạo ảnh lỗi thì báo, không có nút gửi', async () => {
