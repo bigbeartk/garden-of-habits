@@ -427,12 +427,15 @@ describe('TodayScreen lời cây nói của ngày', () => {
   it('nút ẩn/hiện lời cây nói được nhớ lại', async () => {
     const { deps, user } = await setupDay({ speech: 'Xin chào' });
     expect(await screen.findByTestId('speech-bubble')).toHaveTextContent('Xin chào');
-    const hide = screen.getByRole('button', { name: 'Ẩn lời cây nói' });
-    expect(hide.querySelector('svg[data-icon="speech"]')).not.toBeNull();
-    await user.click(hide);
+    expect(screen.queryByRole('switch', { name: 'Hiện lời cây nói' })).not.toBeInTheDocument(); // dải thu gọn lúc đầu
+    await user.click(screen.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }));
+    const speech = await screen.findByRole('switch', { name: 'Hiện lời cây nói' });
+    expect(speech).toBeChecked();
+    await user.click(speech);
+    expect(speech).not.toBeChecked();
     await waitFor(() => expect(screen.queryByTestId('speech-bubble')).not.toBeInTheDocument(), { timeout: 3000 });
     await waitFor(async () => expect(await getSetting(deps.db, 'showPlantSpeech')).toBe(false));
-    await user.click(screen.getByRole('button', { name: 'Hiện lời cây nói' }));
+    await user.click(speech); // gạt công tắc không đóng dải
     expect(await screen.findByTestId('speech-bubble')).toHaveTextContent('Xin chào');
     await waitFor(async () => expect(await getSetting(deps.db, 'showPlantSpeech')).toBe(true));
   });
@@ -443,16 +446,19 @@ describe('TodayScreen lời cây nói của ngày', () => {
     await deps.db.days.put(makeDay({ date: '2026-10-02', greetedAt: 1, speech: 'Xin chào' }));
     const user = userEvent.setup();
     renderWithDeps(<TodayScreen />, deps);
-    await screen.findByRole('button', { name: 'Hiện lời cây nói' });
+    await user.click(await screen.findByRole('button', { name: 'Mở tuỳ chọn hiển thị' }));
+    expect(await screen.findByRole('switch', { name: 'Hiện lời cây nói' })).not.toBeChecked();
     expect(screen.queryByTestId('speech-bubble')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Chạm vào cây' }));
     expect(await screen.findByTestId('speech-bubble')).toHaveAttribute('data-kind', 'tap');
   });
 
-  it('ngày tiết kiệm năng lượng: không nói câu của ngày, không có nút ẩn/hiện', async () => {
-    await setupDay({ speech: 'Xin chào', isRestDay: true });
+  it('ngày tiết kiệm năng lượng: không nói câu của ngày, chỉ còn công tắc thời tiết', async () => {
+    const { user } = await setupDay({ speech: 'Xin chào', isRestDay: true });
     expect(screen.queryByTestId('speech-bubble')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ẩn lời cây nói' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }));
+    expect(await screen.findByRole('switch', { name: 'Hiện thời tiết' })).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Hiện lời cây nói' })).not.toBeInTheDocument();
   });
 
   it('bảng ghi chú không còn công tắc Cây nói ghi chú', async () => {

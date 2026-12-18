@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { getSetting, setSetting } from '../../../src/db/settings';
 import { TodayScreen } from '../../../src/screens/TodayScreen';
 import { makeDeps, renderWithDeps } from '../helpers';
@@ -59,5 +59,55 @@ describe('bầu trời theo thời tiết', () => {
     renderWithDeps(<TodayScreen />, deps);
     await waitFor(() => expect(f).toHaveBeenCalled());
     await waitFor(() => expect(sky()).toHaveAttribute('data-weather', 'cloudy'));
+  });
+});
+
+describe('tuỳ chọn trên trời: công tắc thời tiết', () => {
+  const openTray = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở tuỳ chọn hiển thị' }));
+    return screen.findByRole('switch', { name: 'Hiện thời tiết' });
+  };
+
+  it('đã chọn thành phố: tắt thì trời như thường, bật lại thì hiện', async () => {
+    const deps = await setup(reply(61));
+    await setSetting(deps.db, 'weatherPlace', place);
+    renderWithDeps(<TodayScreen />, deps);
+    await waitFor(() => expect(sky()).toHaveAttribute('data-weather', 'rain'));
+    const sw = await openTray();
+    expect(sw).toBeChecked();
+    fireEvent.click(sw);
+    expect(sw).not.toBeChecked();
+    await waitFor(() => expect(sky()).not.toHaveAttribute('data-weather'));
+    expect(await getSetting(deps.db, 'showWeather')).toBe(false);
+    fireEvent.click(sw);
+    await waitFor(() => expect(sky()).toHaveAttribute('data-weather', 'rain'));
+  });
+
+  it('chưa chọn thành phố: công tắc tắt, bật lên thì mở bảng chọn; chọn xong là có thời tiết', async () => {
+    const f = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => String(url).includes('geocoding')
+        ? { results: [{ name: 'Huế', admin1: 'Huế', country: 'Việt Nam', latitude: 16, longitude: 1 }] }
+        : { current: { weather_code: 61 } },
+    })) as unknown as typeof fetch;
+    const deps = await setup(f);
+    await setSetting(deps.db, 'showWeather', false);
+    renderWithDeps(<TodayScreen />, deps);
+    const sw = await openTray();
+    expect(sw).not.toBeChecked();
+    fireEvent.click(sw);
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Tên thành phố' }), { target: { value: 'Huế' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tìm' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Huế/ }));
+    await waitFor(async () => expect(await getSetting(deps.db, 'showWeather')).toBe(true));
+    await waitFor(() => expect(sky()).toHaveAttribute('data-weather', 'rain'), { timeout: 3000 });
+  });
+
+  it('chạm ra ngoài thì dải thu lại', async () => {
+    const deps = await setup(reply(0));
+    renderWithDeps(<TodayScreen />, deps);
+    await openTray();
+    fireEvent.pointerDown(sky());
+    expect(await screen.findByRole('button', { name: 'Mở tuỳ chọn hiển thị' })).toHaveAttribute('aria-expanded', 'false');
   });
 });

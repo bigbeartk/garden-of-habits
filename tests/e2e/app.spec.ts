@@ -765,19 +765,22 @@ test('lời cây nói: chạm bong bóng để sửa, ẩn/hiện được nhớ
   await box.press('Enter');
   await expect(bubble).toHaveText('Hôm nay mình cùng cố gắng nha');
   // nút ẩn/hiện nằm trong khung trời, không đè lên bong bóng
-  const toggle = page.getByRole('button', { name: 'Ẩn lời cây nói' });
+  const toggle = page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' });
   const t = (await toggle.boundingBox())!;
   const bb = (await bubble.boundingBox())!;
   expect(t.x >= bb.x + bb.width || t.y >= bb.y + bb.height).toBe(true);
   await page.screenshot({ path: 'test-results/plant-speech.png' });
   await toggle.click();
+  await page.getByRole('switch', { name: 'Hiện lời cây nói' }).click();
   await expect(bubble).toHaveCount(0);
   await page.reload();
   await openToday(page);
   // sau reload với đồng hồ giả, animation đóng menu của WebKit có thể đứng: bấm thẳng, không chờ dải tab thu lại
-  await expect(page.getByRole('button', { name: 'Hiện lời cây nói' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }).click();
+  const speech = page.getByRole('switch', { name: 'Hiện lời cây nói' });
+  await expect(speech).not.toBeChecked();
   await expect(page.getByTestId('speech-bubble')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hiện lời cây nói' }).click();
+  await speech.click();
   await expect(page.getByTestId('speech-bubble')).toHaveText('Hôm nay mình cùng cố gắng nha');
 });
 

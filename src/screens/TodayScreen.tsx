@@ -7,11 +7,12 @@ import { requestHabitManager } from '../app/habitIntent';
 import { GoalInput } from '../components/GoalInput';
 import { HabitStrip } from '../components/HabitStrip';
 import { IconButton } from '../components/IconButton';
-import { BellIcon, NoteIcon, PlantSwapIcon, SleepSeedIcon, SpeechIcon, SunIcon } from '../components/icons';
+import { BellIcon, NoteIcon, PlantSwapIcon, SleepSeedIcon, SunIcon } from '../components/icons';
 import { NoteSheet } from '../components/NoteSheet';
 import { PlantPotSheet } from '../components/PlantPotSheet';
 import { PlantScene } from '../components/PlantScene';
 import { SkyBackground } from '../components/SkyBackground';
+import { SkyOptions } from '../components/SkyOptions';
 import { SpeechBubble, type SpeechKind } from '../components/SpeechBubble';
 import { StageBurst } from '../components/StageBurst';
 import { TodoList } from '../components/TodoList';
@@ -271,17 +272,10 @@ export function TodayScreen() {
             kind={said?.kind}
             edit={{ onEdit: (t) => run(setDaySpeech(deps, day.date, t)), onEditingChange: setEditingSpeech, maxLength: SPEECH_MAX }}
           />
-          {!day.isRestDay && showSpeech !== undefined && (
-            <button
-              type="button"
-              className={`today__speech-toggle${showSpeech ? '' : ' is-off'}`}
-              aria-label={showSpeech ? t.today.hideSpeech : t.today.showSpeech}
-              title={showSpeech ? t.today.hideSpeech : t.today.showSpeech}
-              onClick={toggleSpeech}
-            >
-              <SpeechIcon size={22} off={!showSpeech} />
-            </button>
-          )}
+          <SkyOptions
+            speech={day.isRestDay || showSpeech === undefined ? null : { on: showSpeech, toggle: toggleSpeech }}
+            onError={setError}
+          />
           <PlantScene
             className="today__plant"
             plantId={day.plantId}

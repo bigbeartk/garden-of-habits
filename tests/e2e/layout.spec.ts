@@ -143,7 +143,7 @@ async function expectFits(page: Page, label: string) {
       if (getComputedStyle(el).overflow !== 'visible') continue; // ellipsis / ẩn có chủ đích
       if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) out.push(`chữ "${name(el)}" tràn hộp ${el.scrollWidth} > ${el.clientWidth}`);
     }
-    for (const el of document.querySelectorAll('.icon-btn, .fnav__toggle, .todo__section-add, .habit-card__btn, .today__speech-toggle')) {
+    for (const el of document.querySelectorAll('.icon-btn, .fnav__toggle, .todo__section-add, .habit-card__btn, .sky-options__toggle')) {
       if (!visible(el)) continue;
       const r = el.getBoundingClientRect();
       if (Math.abs(r.width - r.height) > 1) out.push(`"${name(el)}" không tròn ${Math.round(r.width)}×${Math.round(r.height)}`);
@@ -210,12 +210,24 @@ test('Hôm nay: hàng 4 nút hiện đủ, danh sách đủ cao, việc cuối k
   expect(tap.y + tap.height, 'vùng chạm cây lấn hàng nút').toBeLessThanOrEqual(tops[0] + 1);
   const visibleList = Math.min(list.y + list.height, vp.height) - list.y;
   expect(visibleList, 'danh sách việc còn quá ít chỗ').toBeGreaterThanOrEqual(140);
-  for (const name of ['Ẩn lời cây nói', 'Quay lại Lịch']) {
+  for (const name of ['Mở tuỳ chọn hiển thị', 'Quay lại Lịch']) {
     const b = await box(page, page.getByRole('button', { name }));
     expect(b.y, `${name} nằm dưới vùng tai thỏ / Dynamic Island`).toBeGreaterThanOrEqual(inset.top);
   }
   await expectFits(page, 'Hôm nay');
   await shot(page, 'today');
+  // dải tuỳ chọn trên trời trượt ra bên trái, nằm trọn trong màn và dưới tai thỏ
+  await page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }).click();
+  await expect(page.getByRole('switch', { name: 'Hiện thời tiết' })).toBeVisible();
+  await page.waitForTimeout(600);
+  const tray = await box(page, '#sky-options-tray');
+  const close = await box(page, page.getByRole('button', { name: 'Thu tuỳ chọn hiển thị' }));
+  expect(tray.x, 'dải tuỳ chọn tràn mép trái').toBeGreaterThanOrEqual(0);
+  expect(tray.x + tray.width, 'dải tuỳ chọn đè nút').toBeLessThanOrEqual(close.x + 0.5);
+  expect(tray.y, 'dải tuỳ chọn lấn vùng tai thỏ').toBeGreaterThanOrEqual(inset.top);
+  await expectFits(page, 'Hôm nay · tuỳ chọn mở');
+  await shot(page, 'today-options');
+  await page.getByRole('button', { name: 'Thu tuỳ chọn hiển thị' }).click();
 
   // cuộn tới cuối: việc cuối cùng không nằm dưới nút menu
   await page.locator('.today__list').evaluate((el) => (el.scrollTop = el.scrollHeight));

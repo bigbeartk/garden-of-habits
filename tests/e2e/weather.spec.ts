@@ -41,6 +41,25 @@ test('chọn thành phố thì trời Hôm nay theo thời tiết; tắt thì nh
   await expect(page.getByTestId('sky')).not.toHaveAttribute('data-weather', /./);
 });
 
+test('bật thời tiết ngay ở Hôm nay: chưa có thành phố thì mở bảng chọn', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 9, 2, 10, 0));
+  await mockWeather(page, 63);
+  await page.goto('./');
+  await goTab(page, 'Hôm nay');
+  await page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }).click();
+  const weather = page.getByRole('switch', { name: 'Hiện thời tiết' });
+  await expect(weather).not.toBeChecked();
+  await weather.click();
+  await page.getByRole('searchbox', { name: 'Tên thành phố' }).fill('Đà Nẵng');
+  await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+  await page.getByRole('button', { name: /Đà Nẵng/ }).click();
+  await expect(page.getByTestId('sky')).toHaveAttribute('data-weather', 'rain');
+  await page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }).click();
+  await expect(weather).toBeChecked();
+  await weather.click();
+  await expect(page.getByTestId('sky')).not.toHaveAttribute('data-weather', /./);
+});
+
 // ảnh soát hình: 3 kiểu trời × 4 buổi
 for (const [kind, code] of [['clear', 0], ['cloudy', 3], ['rain', 63]] as const) {
   for (const hour of [8, 12, 16, 21]) {

@@ -61,14 +61,17 @@
   display: block; width: min(64vw, 260px); padding: 0; border: none; outline: none; resize: none;
   background: transparent; font: inherit; font-size: 16px; color: inherit; text-align: center;
 }
-/* nút ẩn/hiện lời cây nói: góc phải trên khung trời, cạnh bong bóng */
-.today__speech-toggle {
-  position: absolute; top: 12px; right: 8px; z-index: 3; display: grid; place-items: center;
-  width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid var(--cocoa);
-  background: var(--white); box-shadow: var(--shadow-pop); cursor: pointer;
+/* tuỳ chọn trên trời: nút tròn góc phải, dải công tắc (kiểu menu nổi) trượt ra bên trái, đè lên bong bóng */
+.sky-options { position: absolute; top: 12px; right: 8px; z-index: 4; }
+.sky-options__toggle {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border-radius: 50%; border: 2px solid var(--cocoa); background: var(--white); box-shadow: var(--shadow-pop); cursor: pointer;
 }
-.today__speech-toggle:active { transform: translateY(2px) scale(0.95); box-shadow: none; }
-.today__speech-toggle.is-off { background: var(--lavender); opacity: 0.85; }
+.sky-options__toggle::after { content: ''; position: absolute; inset: -6px; }
+.sky-options__toggle:active { transform: translateY(2px) scale(0.95); box-shadow: none; }
+.sky-options__tray { position: absolute; top: -6px; right: 44px; padding: 4px; }
+.sky-options__item { min-width: 74px; height: 44px; color: var(--cocoa-soft); }
+.sky-options__item.is-on { background: var(--mint); color: var(--cocoa); }
 .bubble::after {
   content: ''; position: absolute; bottom: -10px; left: 50%; translate: -50% 0; width: 16px; height: 16px;
   background: var(--white); border-right: 2px solid var(--cocoa); border-bottom: 2px solid var(--cocoa); rotate: 45deg;

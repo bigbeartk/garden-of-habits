@@ -452,6 +452,18 @@ export function SpeechIcon({ size, off }: { size?: number; off?: boolean }) {
   );
 }
 
+/** Thời tiết: mặt trời ló sau đám mây; `off` = đang ẩn */
+export function WeatherIcon({ size, off }: { size?: number; off?: boolean }) {
+  return (
+    <Svg name="weather" size={size}>
+      <circle cx={20} cy={11} r={6} fill="#FFE58A" {...STROKE} />
+      <path d="M20 1.8 V2.6 M29.2 11 H28.4 M26.5 4.5 L26 5 M13.5 4.5 L14 5" {...STROKE} />
+      <path d="M9 26 a5 5 0 0 1 -0.6 -9.9 a6.5 6.5 0 0 1 12.4 -0.6 a5.3 5.3 0 0 1 1.7 10.5 Z" fill="#D4ECFF" {...STROKE} />
+      {off && <path d="M5 5 L27 27" stroke="#E86A7E" strokeWidth={2.6} strokeLinecap="round" />}
+    </Svg>
+  );
+}
+
 /** Tuỳ chọn hiển thị: ba thanh trượt có núm màu */
 export function OptionsIcon({ size }: { size?: number }) {
   return (
