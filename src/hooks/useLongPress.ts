@@ -41,6 +41,9 @@ export function useLongPress(onHold: () => void, ms = 500) {
     onPointerDown: (e: PointerEvent) => {
       cancel();
       if (e.button > 0) return;
+      // Gắn chuột với nút (cảm ứng vốn tự gắn): nút đang trượt vào mà trôi khỏi con trỏ thì không bị tính là rời nút.
+      // Di tay thật vẫn huỷ nhờ MOVE_LIMIT. jsdom không có hàm này.
+      e.currentTarget.setPointerCapture?.(e.pointerId);
       start.current = { x: e.clientX, y: e.clientY };
       timer.current = setTimeout(() => {
         timer.current = null;
