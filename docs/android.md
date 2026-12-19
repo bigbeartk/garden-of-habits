@@ -26,6 +26,7 @@ Android mới đóng app (trang web không tự đóng được PWA).
 - Mở từ icon: không có thanh địa chỉ; *Hướng dẫn cài app* ghi "App đã được cài"; phiên bản ghi `· PWA Android`.
 - Back / vuốt Back: đóng bảng → đóng màn con → về Lịch → (2 lần) thoát app; không thoát khi đang mở bảng.
 - Sao lưu: menu Chia sẻ của Android mở, lưu được vào Google Drive; câu nhắc ghi Google Drive.
+- Giữ nút Lịch trong menu nổi ~0,5 giây: mở bảng chia sẻ, thả tay không làm bảng đóng, không hiện menu bôi chữ.
 - Tắt mạng rồi mở lại: app chạy offline. Push bản mới → mở lại app thì nhận bản mới.
 
 ## Lấy APK để cài thử

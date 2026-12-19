@@ -1,11 +1,11 @@
 import type { PlantDB } from '../db/db';
-import { dayKey, parseDayKey } from './dayKey';
+import { addDays, dayKey, isEditableDay, parseDayKey } from './dayKey';
 import { stageOfTodos, type GrowthStage } from './growth';
 import { newId } from './id';
 import { pickUniform, rollSpecial, type Rng } from './random';
 import { PERIODS, type Period } from './period';
 import { listUnlockedSpecials, pairKey, unlockSpecial } from './specialUnlocks';
-import { listUnlockedStyles, styleKey, unlockStylesFor } from './styleUnlocks';
+import { listUnlockedStyles, persistUnlockedStyles, styleKey, unlockStylesFor } from './styleUnlocks';
 import { availablePlants } from './plantUnlocks';
 import { BASE_STYLE_ID, type Catalog, type DayRecord, type Reminder, type TemplateItem, type Todo } from './types';
 import { AppError, LockedDayError } from './errors';
@@ -24,9 +24,23 @@ export { LockedDayError } from './errors';
 /** Độ dài tối đa của lời cây nói */
 export const SPEECH_MAX = 100;
 
-export async function ensureToday(deps: DayDeps): Promise<DayRecord> {
+export function ensureToday(deps: DayDeps): Promise<DayRecord> {
+  return createDay(deps, dayKey(deps.now()), { withReminders: true, greeted: false });
+}
+
+/**
+ * Bù ngày hôm qua khi quên mở app: tạo bản ghi như một ngày mới (mẫu đúng thứ, việc và mục tiêu đã lên lịch),
+ * không kèm việc nhắc, coi như đã chào. Chưa dùng app trước hôm qua thì không có gì để bù.
+ */
+export async function makeUpYesterday(deps: DayDeps): Promise<DayRecord> {
+  const date = addDays(dayKey(deps.now()), -1);
+  const first = await deps.db.days.orderBy('date').first();
+  if (!first || first.date > date) throw new LockedDayError(date);
+  return createDay(deps, date, { withReminders: false, greeted: true });
+}
+
+async function createDay(deps: DayDeps, date: string, opts: { withReminders: boolean; greeted: boolean }): Promise<DayRecord> {
   const { db } = deps;
-  const date = dayKey(deps.now());
   const existing = await db.days.get(date);
   if (existing) return existing;
   // đọc trước khi mở transaction: hàm async lồng nhau bên trong transaction làm Dexie mất ngữ cảnh
@@ -48,7 +62,7 @@ export async function ensureToday(deps: DayDeps): Promise<DayRecord> {
     const planned = await db.planned.where('date').equals(date).sortBy('createdAt');
     const goal = await db.plannedGoals.get(date);
     // việc nhắc đang bật "Hôm nay" mà chưa xong: thêm lại mỗi ngày (buổi Sáng) cho tới khi xong
-    const reminders = (await db.reminders.toArray())
+    const reminders = !opts.withReminders ? [] : (await db.reminders.toArray())
       .filter((r) => r.autoToday && r.doneAt === null)
       .sort((a, b) => a.createdAt - b.createdAt);
     const plant = pickUniform(plants, deps.rng);
@@ -60,7 +74,7 @@ export async function ensureToday(deps: DayDeps): Promise<DayRecord> {
       specialId: rollSpecial(deps.catalog.specials, deps.rng),
       isRestDay: false,
       title: goal?.title ?? '',
-      greetedAt: null,
+      greetedAt: opts.greeted ? ts : null,
       note: '',
       todos: withReminders(toTodos([...templates.flatMap((t) => t.items), ...planned], 0), reminders),
       finalStage: 'seed',
@@ -95,7 +109,15 @@ function withReminders(todos: Todo[], reminders: Reminder[]): Todo[] {
   return [...todos, ...reminders.map((r, i) => reminderTodo(r, todos.length + i))];
 }
 
-export type EditKind = 'today-only' | 'note';
+/** 'recent': hôm nay và hôm qua; 'note': ngày nào cũng được. */
+export type EditKind = 'today-only' | 'recent' | 'note';
+
+/** Đánh số lại việc, tính lại cây: gọi sau mọi lần sửa danh sách việc của một ngày. */
+function normalizeDay(day: DayRecord, ts: number): void {
+  day.todos.sort((a, b) => a.order - b.order).forEach((t, i) => (t.order = i));
+  day.finalStage = stageOfTodos(day.todos);
+  day.updatedAt = ts;
+}
 
 /**
  * Mọi thao tác sửa một ngày đi qua đây. `sync` chạy trong cùng transaction sau khi lưu ngày
@@ -106,16 +128,17 @@ export async function mutateDay(
 ): Promise<DayRecord> {
   const today = dayKey(deps.now());
   if (kind === 'today-only' && date !== today) throw new LockedDayError(date);
+  if (kind === 'recent' && !isEditableDay(date, today)) throw new LockedDayError(date);
   const { db } = deps;
+  // hôm qua đã góp vào số ngày ra hoa: lưu các dáng đã mở trước khi sửa, để bỏ tick không làm mất dáng
+  if (kind === 'recent' && date !== today) await persistUnlockedStyles(deps);
   let before = 'seed' as GrowthStage; // giai đoạn trước khi sửa (gán trong transaction)
   const saved = await db.transaction('rw', [db.days, db.reminders], async () => {
     const day = await db.days.get(date);
     if (!day) throw new AppError('dayNotFound', { date });
     before = day.finalStage;
     fn(day);
-    day.todos.sort((a, b) => a.order - b.order).forEach((t, i) => (t.order = i));
-    day.finalStage = stageOfTodos(day.todos);
-    day.updatedAt = deps.now().getTime();
+    normalizeDay(day, deps.now().getTime());
     await db.days.put(day);
     if (sync) await sync(day);
     return day;
@@ -140,16 +163,37 @@ function syncReminder(deps: DayDeps, reminderId: string | undefined, patch: Part
   return deps.db.reminders.update(reminderId, { ...patch, updatedAt: deps.now().getTime() });
 }
 
+/**
+ * Tick / bỏ tick việc nhắc ở HÔM QUA: gỡ bản chưa xong khỏi hôm nay, hoặc đưa nó trở lại.
+ * Hôm nay đã làm xong việc đó thì giữ nguyên. Chạy trong transaction của `mutateDay` (chỉ `days`/`reminders`).
+ */
+async function syncReminderFromYesterday(deps: DayDeps, todo: Todo): Promise<void> {
+  const { db } = deps;
+  const reminder = await db.reminders.get(todo.reminderId!);
+  if (!reminder) return;
+  const day = await db.days.get(dayKey(deps.now()));
+  const copy = day?.todos.find((t) => t.reminderId === reminder.id);
+  if (copy?.done) return;
+  const ts = deps.now().getTime();
+  await db.reminders.update(reminder.id, { doneAt: todo.doneAt, updatedAt: ts });
+  if (!day) return;
+  if (todo.done && copy) day.todos = day.todos.filter((t) => t !== copy);
+  else if (!todo.done && !copy && reminder.autoToday) day.todos.push(reminderTodo(reminder, day.todos.length));
+  else return;
+  normalizeDay(day, ts);
+  await db.days.put(day);
+}
+
 export function addTodo(deps: DayDeps, date: string, text: string, period: Period = 'morning'): Promise<DayRecord> {
   const clean = text.trim();
   if (!clean) return Promise.reject(new AppError('emptyTask'));
-  return mutateDay(deps, date, 'today-only', (d) => {
+  return mutateDay(deps, date, 'recent', (d) => {
     d.todos.push(...toTodos([{ text: clean, period }], d.todos.length));
   });
 }
 
 export function addTodos(deps: DayDeps, date: string, items: TemplateItem[]): Promise<DayRecord> {
-  return mutateDay(deps, date, 'today-only', (d) => {
+  return mutateDay(deps, date, 'recent', (d) => {
     d.todos.push(...toTodos(items, d.todos.length));
   });
 }
@@ -164,14 +208,16 @@ export async function toggleTodo(deps: DayDeps, date: string, id: string): Promi
   let prevStage: GrowthStage = 'seed';
   let completed = false;
   let toggled: Todo | undefined;
-  const day = await mutateDay(deps, date, 'today-only', (d) => {
+  const day = await mutateDay(deps, date, 'recent', (d) => {
     prevStage = d.finalStage;
     const todo = findTodo(d, id);
     todo.done = !todo.done;
     todo.doneAt = todo.done ? deps.now().getTime() : null;
     completed = todo.done;
     toggled = todo;
-  }, () => syncReminder(deps, toggled?.reminderId, { doneAt: toggled?.doneAt ?? null }));
+  }, () => (toggled?.reminderId && date !== dayKey(deps.now())
+    ? syncReminderFromYesterday(deps, toggled)
+    : syncReminder(deps, toggled?.reminderId, { doneAt: toggled?.doneAt ?? null })));
   return { day, prevStage, completed };
 }
 
@@ -179,24 +225,24 @@ export function editTodo(deps: DayDeps, date: string, id: string, text: string):
   const clean = text.trim();
   if (!clean) return Promise.reject(new AppError('emptyTask'));
   let reminderId: string | undefined;
-  return mutateDay(deps, date, 'today-only', (d) => {
+  return mutateDay(deps, date, 'recent', (d) => {
     const todo = findTodo(d, id);
     todo.text = clean;
-    reminderId = todo.reminderId;
+    if (date === dayKey(deps.now())) reminderId = todo.reminderId; // sửa hôm qua không đổi việc nhắc
   }, () => syncReminder(deps, reminderId, { text: clean }));
 }
 
 export function deleteTodo(deps: DayDeps, date: string, id: string): Promise<DayRecord> {
   let reminderId: string | undefined;
-  return mutateDay(deps, date, 'today-only', (d) => {
-    reminderId = d.todos.find((t) => t.id === id)?.reminderId;
+  return mutateDay(deps, date, 'recent', (d) => {
+    if (date === dayKey(deps.now())) reminderId = d.todos.find((t) => t.id === id)?.reminderId;
     d.todos = d.todos.filter((t) => t.id !== id);
   }, () => syncReminder(deps, reminderId, { autoToday: false })); // xoá ở Hôm nay: mai không tự thêm lại
 }
 
 /** Chuyển một việc sang buổi `period`, đứng ở vị trí `index` trong buổi đó (dùng cả để sắp xếp trong cùng buổi). */
 export function moveTodo(deps: DayDeps, date: string, id: string, period: Period, index: number): Promise<DayRecord> {
-  return mutateDay(deps, date, 'today-only', (d) => {
+  return mutateDay(deps, date, 'recent', (d) => {
     const todo = findTodo(d, id);
     const sorted = d.todos.filter((t) => t.id !== id).sort((a, b) => a.order - b.order);
     const target = sorted.filter((t) => t.period === period);
@@ -207,7 +253,7 @@ export function moveTodo(deps: DayDeps, date: string, id: string, period: Period
 }
 
 export function setRestDay(deps: DayDeps, date: string, isRest: boolean): Promise<DayRecord> {
-  return mutateDay(deps, date, 'today-only', (d) => {
+  return mutateDay(deps, date, 'recent', (d) => {
     d.isRestDay = isRest;
   });
 }
@@ -228,7 +274,7 @@ export async function changePlant(
     if (!next.styles?.some((s) => s.id === styleId)) throw new AppError('unknownStyle', { id: styleId });
     if (!(await listUnlockedStyles(deps)).has(styleKey({ plantId, styleId }))) throw new AppError('styleLocked');
   }
-  return mutateDay(deps, date, 'today-only', (d) => {
+  return mutateDay(deps, date, 'recent', (d) => {
     const prev = deps.catalog.plants.find((p) => p.id === d.plantId);
     if (!prev || d.potId === prev.defaultPotId) d.potId = next.defaultPotId;
     d.plantId = next.id;
@@ -239,7 +285,7 @@ export async function changePlant(
 
 export function changePot(deps: DayDeps, date: string, potId: string): Promise<DayRecord> {
   if (!deps.catalog.potIds.includes(potId)) return Promise.reject(new AppError('unknownPot', { id: potId }));
-  return mutateDay(deps, date, 'today-only', (d) => {
+  return mutateDay(deps, date, 'recent', (d) => {
     d.potId = potId;
   });
 }
@@ -264,7 +310,7 @@ export function setDaySpeech(deps: DayDeps, date: string, text: string): Promise
 }
 
 export function setTitle(deps: DayDeps, date: string, title: string): Promise<DayRecord> {
-  return mutateDay(deps, date, 'today-only', (d) => {
+  return mutateDay(deps, date, 'recent', (d) => {
     d.title = title.trim();
   });
 }

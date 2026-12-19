@@ -23,3 +23,8 @@ export function addDays(key: string, n: number): string {
   d.setDate(d.getDate() + n);
   return formatDate(d);
 }
+
+/** Ngày còn sửa được: hôm nay và hôm qua (lỡ quên mở app thì sửa bù được). */
+export function isEditableDay(date: string, today: string): boolean {
+  return date === today || date === addDays(today, -1);
+}

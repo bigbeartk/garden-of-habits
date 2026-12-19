@@ -221,6 +221,14 @@ export const vi = {
       hint: 'Xem bộ sưu tập ở Khu vườn → Thói quen',
     },
   },
+  yesterday: {
+    title: 'Hôm qua',
+    missed: 'Hôm qua bạn chưa ghé vườn. Việc vẫn làm thì bù lại nhé!',
+    makeUp: 'Bù ngày hôm qua',
+    rest: '💤 Hôm qua là ngày tiết kiệm năng lượng',
+    habits: 'Thói quen hôm qua',
+    note: 'Ghi chú hôm qua',
+  },
   future: {
     seeYou: (weekday: string) => `Hẹn gặp bạn vào ${weekday} nha! 🌱`,
     mysterySeed: 'Hạt giống bí ẩn',
@@ -258,6 +266,7 @@ export const vi = {
     menuIconCaption: 'Icon menu',
     showBgButton: 'Hiện nút đổi hình nền ở trang Lịch',
     showNoteDot: 'Hiện chấm đỏ ở ngày có ghi chú',
+    shareHint: 'Giữ nút Lịch trong menu để chia sẻ tờ lịch.',
     backupTitle: 'Sao lưu & khôi phục',
     lastBackup: (when: string) => `Lần sao lưu gần nhất: ${when}`,
     neverBackedUp: 'Bạn chưa sao lưu lần nào.',
@@ -290,7 +299,6 @@ export const vi = {
     },
   },
   share: {
-    button: 'Chia sẻ lịch',
     title: 'Chia sẻ tờ lịch',
     send: 'Chia sẻ',
     making: 'Đang tạo ảnh…',

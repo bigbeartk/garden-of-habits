@@ -20,8 +20,9 @@ function backup(theme: string) {
   });
 }
 
-for (const theme of ['default', 'cat', 'dog', 'grass', 'rain', 'gamer', 'photo']) {
-  test(`ảnh chia sẻ y hệt màn hình, nền ${theme}`, async ({ page, browserName }, info) => {
+const CASES = [...['default', 'cat', 'dog', 'grass', 'rain', 'gamer', 'photo'].map((theme) => ({ theme, from: 'Lịch' })), { theme: 'default', from: 'Cài đặt' }];
+for (const { theme, from } of CASES) {
+  test(`ảnh chia sẻ y hệt màn hình, nền ${theme}, giữ nút Lịch từ ${from}`, async ({ page, browserName }, info) => {
     await page.clock.setFixedTime(new Date(2026, 10, 30, 10, 0));
     await page.goto('./');
     const open = page.getByRole('button', { name: 'Mở menu' });
@@ -32,7 +33,6 @@ for (const theme of ['default', 'cat', 'dog', 'grass', 'rain', 'gamer', 'photo']
     await expect(page.getByText(/Đã khôi phục/)).toBeVisible();
     await page.getByRole('button', { name: 'Quay lại Lịch' }).click();
 
-    const toggle = page.getByRole('button', { name: 'Chia sẻ lịch' });
     await expect(page.getByTestId('mini-plant').first()).toBeVisible();
     await expect(page.locator('.screen--calendar')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('#fnav-tabs')).toHaveCount(0);
@@ -47,7 +47,9 @@ for (const theme of ['default', 'cat', 'dog', 'grass', 'rain', 'gamer', 'photo']
       document.querySelectorAll('svg').forEach((s) => s.pauseAnimations());
     });
     const real = await page.screenshot();
-    await toggle.click();
+    await open.click();
+    if (from !== 'Lịch') await page.getByRole('button', { name: from, exact: true }).click();
+    await page.getByRole('button', { name: 'Lịch', exact: true }).click({ delay: 700 }); // giữ
     const img = page.getByRole('img', { name: 'Ảnh tờ lịch' });
     await expect(img).toBeVisible({ timeout: 20_000 });
     const result = await img.evaluate(async (el: HTMLImageElement, real64) => {
@@ -82,9 +84,10 @@ for (const theme of ['default', 'cat', 'dog', 'grass', 'rain', 'gamer', 'photo']
     }, real.toString('base64'));
     const out = `test-results/share/${info.project.name}`;
     mkdirSync(out, { recursive: true });
-    writeFileSync(`${out}/${theme}.png`, Buffer.from(result.shared, 'base64'));
-    writeFileSync(`${out}/${theme}-screen.png`, real);
-    writeFileSync(`${out}/${theme}-diff.png`, Buffer.from(result.diff, 'base64'));
+    const name = from === 'Lịch' ? theme : `${theme}-from-settings`;
+    writeFileSync(`${out}/${name}.png`, Buffer.from(result.shared, 'base64'));
+    writeFileSync(`${out}/${name}-screen.png`, real);
+    writeFileSync(`${out}/${name}-diff.png`, Buffer.from(result.diff, 'base64'));
     console.log(`${theme}: lệch ${(result.off * 100).toFixed(3)}% điểm ảnh, trung bình ${result.mean.toFixed(3)}/255`);
     expect(result.size).toEqual(result.want);
     expect(result.off, 'tỉ lệ điểm ảnh khác màn hình').toBeLessThan(browserName === 'webkit' ? 0.001 : 0.01); // Chrome làm tròn vị trí khác ở tỉ lệ điểm ảnh lẻ (2,625)

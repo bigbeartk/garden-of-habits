@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/I18nProvider';
 const AUTOSAVE_MS = 400;
 
 // Ghi chú tự lưu: lưu sau khi ngừng gõ một chút, và lưu ngay khi đóng bảng.
-export function NoteSheet({ open, initial, onClose, onSave }: { open: boolean; initial: string; onClose: () => void; onSave: (note: string) => void }) {
+export function NoteSheet({ open, title, initial, onClose, onSave }: { open: boolean; title?: string; initial: string; onClose: () => void; onSave: (note: string) => void }) {
   const { t } = useI18n();
   const [text, setText] = useState(initial);
   const saved = useRef(initial);
@@ -48,7 +48,7 @@ export function NoteSheet({ open, initial, onClose, onSave }: { open: boolean; i
   };
 
   return (
-    <BottomSheet open={open} title={t.note.title} onClose={close}>
+    <BottomSheet open={open} title={title ?? t.note.title} onClose={close}>
       <textarea className="textarea" aria-label={t.note.label} value={text} onChange={(e) => change(e.target.value)} onBlur={flush} placeholder={t.note.placeholder} />
       <p className="sheet__hint">{t.note.hint}</p>
     </BottomSheet>

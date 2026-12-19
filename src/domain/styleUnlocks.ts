@@ -44,6 +44,17 @@ export async function listUnlockedStyles({ db, catalog, now }: Deps): Promise<Se
   return out;
 }
 
+/** Ghi mọi dáng đang mở vào `unlockedStyles`: gọi trước khi sửa hôm qua (bỏ tick làm số ngày ra hoa tụt). */
+export async function persistUnlockedStyles(deps: Deps): Promise<void> {
+  const open = [...(await listUnlockedStyles(deps))];
+  const { db } = deps;
+  await db.transaction('rw', db.settings, async () => {
+    const saved = ((await db.settings.get('unlockedStyles'))?.value as string[] | undefined) ?? [];
+    const added = open.filter((k) => !saved.includes(k));
+    if (added.length) await db.settings.put({ key: 'unlockedStyles', value: [...saved, ...added] });
+  });
+}
+
 /** Dáng chọn được của một loài: Gốc trước, rồi các dáng đã mở theo thứ tự nội dung. */
 export async function availableStyles(deps: Deps, plantId: string): Promise<string[]> {
   const unlocked = await listUnlockedStyles(deps);

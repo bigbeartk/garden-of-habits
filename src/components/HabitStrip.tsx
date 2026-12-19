@@ -11,12 +11,13 @@ import { HabitIcon } from './HabitIcon';
 import { PlusIcon } from './icons';
 import './habit-strip.css';
 
-/** Dải chip thói quen có lịch hôm nay, đầu danh sách ở màn Hôm nay. Chạm chip = tick / bỏ tick. */
-export function HabitStrip({ date, isRestDay, onChecked, onManage }: {
-  date: string; isRestDay: boolean; onChecked: () => void; onManage: (mode: HabitManagerMode) => void;
+/** Dải chip thói quen có lịch ngày `date` (hôm nay, hoặc hôm qua khi sửa bù). Chạm chip = tick / bỏ tick; không có `onManage` thì ẩn nút ＋. */
+export function HabitStrip({ date, isRestDay, title, always = false, onChecked, onManage }: {
+  date: string; isRestDay: boolean; title?: string; always?: boolean; onChecked: () => void; onManage?: (mode: HabitManagerMode) => void;
 }) {
   const { t } = useI18n();
   const deps = useDeps();
+  // `always`: bỏ qua công tắc (màn hôm qua là chỗ duy nhất sửa được thói quen hôm qua)
   // công tắc trong Cài đặt (mặc định bật); chưa đọc xong thì chưa hiện để khỏi nháy
   const data = useLiveQuery(async () => ({
     show: (await getSetting(deps.db, 'showHabitStrip')) ?? true,
@@ -26,10 +27,10 @@ export function HabitStrip({ date, isRestDay, onChecked, onManage }: {
   /** giữ cục bộ để bấm nhanh hai lần không đọc lại giá trị cũ từ DB */
   const [local, setLocal] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
-  if (!data || !data.show || isRestDay) return null;
+  if (!data || !(always || data.show) || isRestDay) return null;
 
   // chưa có thói quen → mở form thêm; có nhưng đều đã dừng → mở danh sách để tiếp tục hoặc thêm mới
-  if (data.habits.every(isStopped)) {
+  if (data.habits.every(isStopped) && onManage) {
     const mode = data.habits.length === 0 ? 'add' : 'list';
     return (
       <div className="habit-strip habit-strip--empty">
@@ -48,7 +49,7 @@ export function HabitStrip({ date, isRestDay, onChecked, onManage }: {
   function toggle(id: string) {
     const next = !isOn(id);
     setLocal((m) => ({ ...m, [id]: next }));
-    toggleHabit(deps, id).then((checked) => {
+    toggleHabit(deps, id, date).then((checked) => {
       if (checked) onChecked();
     }).catch((e: Error) => {
       setLocal((m) => ({ ...m, [id]: !next }));
@@ -57,9 +58,9 @@ export function HabitStrip({ date, isRestDay, onChecked, onManage }: {
   }
 
   return (
-    <section className="habit-strip" data-testid="habit-strip" aria-label={t.habits.stripTitle}>
+    <section className="habit-strip" data-testid="habit-strip" aria-label={title ?? t.habits.stripTitle}>
       <header className="habit-strip__head">
-        <h2 className="habit-strip__title">{t.habits.stripTitle}</h2>
+        <h2 className="habit-strip__title">{title ?? t.habits.stripTitle}</h2>
         <span className="pill">{`${doneCount}/${today.length}`}</span>
       </header>
       {error && <p role="alert" className="error" onClick={() => setError(null)}>{error}</p>}
@@ -78,9 +79,11 @@ export function HabitStrip({ date, isRestDay, onChecked, onManage }: {
             </button>
           );
         })}
-        <button type="button" className="habit-chip habit-chip--add" aria-label={t.habits.manage} onClick={() => onManage('list')}>
-          <span className="habit-chip__dot"><PlusIcon size={22} /></span>
-        </button>
+        {onManage && (
+          <button type="button" className="habit-chip habit-chip--add" aria-label={t.habits.manage} onClick={() => onManage('list')}>
+            <span className="habit-chip__dot"><PlusIcon size={22} /></span>
+          </button>
+        )}
       </div>
     </section>
   );

@@ -149,6 +149,7 @@ export function SettingsScreen() {
         </div>
         <SettingSwitch settingKey="showCalendarBgButton" label={t.settings.showBgButton} onError={setError} />
         <SettingSwitch settingKey="showNoteDot" label={t.settings.showNoteDot} onError={setError} />
+        <p className="muted">{t.settings.shareHint}</p>
       </div>
 
       <LanguagePicker />

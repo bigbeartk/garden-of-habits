@@ -103,3 +103,4 @@
 /* Màn ngày tương lai */
 .future__spacer { flex: none; height: 32px; }
 .future__title { font-size: 1.25rem; }
+.yesterday__date { margin: 0; font-size: 0.85rem; }

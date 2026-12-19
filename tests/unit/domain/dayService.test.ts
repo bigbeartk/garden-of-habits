@@ -127,7 +127,7 @@ describe('todo', () => {
     const { deps, clock } = makeDeps();
     const day = await ensureToday(deps);
     const withTodo = await addTodo(deps, day.date, 'A');
-    clock.current = new Date(2026, 9, 3, 9, 0);
+    clock.current = new Date(2026, 9, 4, 9, 0);
     await expect(toggleTodo(deps, day.date, withTodo.todos[0].id)).rejects.toBeInstanceOf(LockedDayError);
     await expect(addTodo(deps, day.date, 'B')).rejects.toBeInstanceOf(LockedDayError);
     await expect(setRestDay(deps, day.date, true)).rejects.toBeInstanceOf(LockedDayError);
@@ -198,7 +198,7 @@ describe('tiêu đề ngày', () => {
   it('ngày đã qua không sửa được tiêu đề', async () => {
     const { deps, clock } = makeDeps();
     const { date } = await ensureToday(deps);
-    clock.current = new Date(2026, 9, 3, 9, 0);
+    clock.current = new Date(2026, 9, 4, 9, 0);
     await expect(setTitle(deps, date, 'muộn')).rejects.toBeInstanceOf(LockedDayError);
   });
 });
@@ -259,7 +259,7 @@ describe('moveTodo (kéo việc sang buổi khác)', () => {
     const { deps, clock } = makeDeps();
     const { date } = await ensureToday(deps);
     const day = await addTodo(deps, date, 'A');
-    clock.current = new Date(clock.current.getTime() + 24 * 3600 * 1000);
+    clock.current = new Date(clock.current.getTime() + 48 * 3600 * 1000);
     await expect(moveTodo(deps, date, day.todos[0].id, 'evening', 0)).rejects.toBeInstanceOf(LockedDayError);
   });
 });

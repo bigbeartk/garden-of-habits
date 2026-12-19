@@ -490,16 +490,6 @@ export function OptionsIcon({ size }: { size?: number }) {
 }
 
 /** Trợ giúp: dấu hỏi trong vòng tròn */
-/** chia sẻ: khay có mũi tên đi lên */
-export function ShareIcon({ size }: { size?: number }) {
-  return (
-    <Svg name="share" size={size}>
-      <path d="M10 14 H8 a2 2 0 0 0 -2 2 v9 a2 2 0 0 0 2 2 h16 a2 2 0 0 0 2 -2 v-9 a2 2 0 0 0 -2 -2 h-2" fill="#D4ECFF" {...STROKE} />
-      <path d="M16 20 V5 M11 10 L16 5 L21 10" fill="none" {...STROKE} strokeWidth={2.4} />
-    </Svg>
-  );
-}
-
 export function HelpIcon({ size }: { size?: number }) {
   return (
     <Svg name="help" size={size}>

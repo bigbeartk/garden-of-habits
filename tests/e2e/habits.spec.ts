@@ -270,8 +270,9 @@ test('làm đủ mọi thói quen: côn trùng ghé cây ở Hôm nay, hôm sau 
   await expect(cell.getByTestId('habit-bug')).toHaveAttribute('data-bug', picked);
   await cell.screenshot({ path: 'test-results/habit-bug-cell.png' });
   await cell.click();
-  await expect(page.getByText(/ghé thăm vì bạn làm đủ mọi thói quen/)).toBeVisible();
-  await page.getByRole('button', { name: 'Đóng' }).click();
+  // hôm qua mở màn sửa bù: vẫn đúng con đó
+  await expect(page.getByTestId('yesterday').getByTestId('habit-bug')).toHaveAttribute('data-bug', picked);
+  await page.getByRole('button', { name: 'Quay lại Lịch' }).click();
 
   // Khu vườn → Thói quen: thẻ côn trùng đã gặp 1/5, các ô khác bí ẩn; không tràn ngang
   await goTab(page, 'Khu vườn');

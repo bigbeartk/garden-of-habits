@@ -421,21 +421,40 @@ test('Tiếng Anh (chữ dài hơn): các tab và menu vẫn vừa khổ màn', 
   await shot(page, 'en-habits');
 });
 
-test('Lịch: nút chia sẻ và bảng xem trước ảnh vừa khổ màn', async ({ page }) => {
+test('Lịch: giữ nút Lịch mở bảng xem trước ảnh vừa khổ màn', async ({ page }) => {
   await setup(page);
   await goTab(page, 'Lịch');
-  await closeMenu(page);
-  await expectFits(page, 'Lịch có nút chia sẻ');
-  // chạm tên tháng để chia sẻ: vùng chạm đủ cao, không đè hai nút đổi tháng
-  const share = await box(page, page.getByRole('button', { name: 'Chia sẻ lịch' }));
-  const prev = await box(page, page.getByRole('button', { name: 'Tháng trước' }));
-  const next = await box(page, page.getByRole('button', { name: 'Tháng sau' }));
-  expect(share.height, 'vùng chạm chia sẻ').toBeGreaterThanOrEqual(44);
-  expect(share.x, 'nút chia sẻ đè nút tháng trước').toBeGreaterThanOrEqual(prev.x + prev.width - 0.5);
-  expect(share.x + share.width, 'nút chia sẻ đè nút tháng sau').toBeLessThanOrEqual(next.x + 0.5);
-  await page.getByRole('button', { name: 'Chia sẻ lịch' }).click();
+  await page.getByRole('button', { name: 'Lịch', exact: true }).click({ delay: 700 });
   await expect(page.getByRole('img', { name: 'Ảnh tờ lịch' })).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(500); // bảng trượt lên xong
   await expectFits(page, 'Bảng chia sẻ');
   await shot(page, 'share-sheet');
+});
+
+test('Màn hôm qua: sửa được và bù ngày quên mở app, vừa khổ màn', async ({ page }) => {
+  test.setTimeout(60_000); // hai lần mở app
+  await setup(page);
+  await goTab(page, 'Lịch');
+  await closeMenu(page);
+  await page.getByTestId('day-2026-10-07').click();
+  await expect(page.getByTestId('habit-strip')).toBeVisible();
+  await expectFits(page, 'Hôm qua');
+  await shot(page, 'yesterday');
+  await page.getByRole('button', { name: 'Quay lại Lịch' }).click();
+  // sang 10/10: hôm qua (9/10) chưa mở app; hôm nay được tạo mới và chào nên đang ở tab Hôm nay
+  await page.clock.setFixedTime(at('2026-10-10T10:00:00'));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Việc hôm nay' }).or(page.getByTestId('speech-bubble')).first()).toBeVisible();
+  await goTab(page, 'Lịch');
+  await page.getByRole('button', { name: 'Đóng menu' }).click();
+  await page.getByTestId('day-2026-10-09').click();
+  const makeUp = page.getByRole('button', { name: 'Bù ngày hôm qua' });
+  await expect(makeUp).toBeVisible();
+  await expectFits(page, 'Hôm qua chưa có');
+  await shot(page, 'yesterday-missed');
+  await makeUp.click();
+  await page.getByRole('checkbox', { name: 'Hoàn thành: Uống nước' }).click();
+  await expect(page.getByTestId('plant-scene')).toHaveAttribute('data-stage', 'bloom');
+  await page.getByRole('button', { name: 'Quay lại Lịch' }).click();
+  await expect(page.getByTestId('day-2026-10-09')).toHaveAttribute('data-status', 'plant');
 });

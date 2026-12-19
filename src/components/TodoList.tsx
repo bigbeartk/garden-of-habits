@@ -9,8 +9,8 @@ import './todo.css';
 
 export interface TodoListProps {
   todos: Todo[];
-  /** buổi hiện tại, được làm nổi bật */
-  currentPeriod: Period;
+  /** buổi hiện tại, được làm nổi bật; null = không phải hôm nay */
+  currentPeriod: Period | null;
   onToggle: (id: string) => void;
   onEdit: (id: string, text: string) => void;
   onDelete: (id: string) => void;

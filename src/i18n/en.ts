@@ -210,6 +210,14 @@ export const en: Messages = {
       hint: 'See your collection in Garden → Habits',
     },
   },
+  yesterday: {
+    title: 'Yesterday',
+    missed: "You didn't visit yesterday. Did your tasks anyway? Add them back!",
+    makeUp: 'Make up yesterday',
+    rest: '💤 Yesterday was a rest day',
+    habits: 'Yesterday’s habits',
+    note: 'Yesterday’s note',
+  },
   future: {
     seeYou: (weekday) => `See you on ${weekday}! 🌱`,
     mysterySeed: 'Mystery seed',
@@ -247,6 +255,7 @@ export const en: Messages = {
     menuIconCaption: 'Menu icon',
     showBgButton: 'Show the background button on Calendar',
     showNoteDot: 'Show a red dot on days with a note',
+    shareHint: 'Hold the Calendar button in the menu to share your calendar.',
     backupTitle: 'Backup & restore',
     lastBackup: (when) => `Last backup: ${when}`,
     neverBackedUp: "You haven't backed up yet.",
@@ -278,7 +287,6 @@ export const en: Messages = {
     },
   },
   share: {
-    button: 'Share calendar',
     title: 'Share your month',
     send: 'Share',
     making: 'Making the picture…',

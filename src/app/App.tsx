@@ -17,6 +17,8 @@ export function App() {
   const deps = useDeps();
   const todayKey = dayKey(useNow());
   const [tab, setTab] = useState<Tab>('calendar');
+  /** vừa giữ nút Lịch: màn Lịch sẽ mở bảng chia sẻ rồi hạ cờ */
+  const [sharePending, setSharePending] = useState(false);
   const menuIcon = useMenuIcon();
   const mainRef = useRef<HTMLElement>(null);
 
@@ -48,12 +50,12 @@ export function App() {
     <NavContext.Provider value={setTab}>
       <div className="app">
         <main className="app__main" ref={mainRef}>
-          {tab === 'calendar' && <CalendarScreen />}
+          {tab === 'calendar' && <CalendarScreen sharePending={sharePending} onShareTaken={() => setSharePending(false)} />}
           {tab === 'today' && <TodayScreen />}
           {tab === 'garden' && <GardenScreen />}
           {tab === 'settings' && <SettingsScreen />}
         </main>
-        <TabBar current={tab} onChange={setTab} icon={menuIcon} />
+        <TabBar current={tab} onChange={setTab} onHoldCalendar={() => { setTab('calendar'); setSharePending(true); }} icon={menuIcon} />
       </div>
     </NavContext.Provider>
   );

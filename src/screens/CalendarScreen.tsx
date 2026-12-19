@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'motion/react';
 import { useDeps } from '../app/deps';
@@ -10,15 +10,16 @@ import { firstDayKey, listDaysInRange } from '../db/queries';
 import { getSetting } from '../db/settings';
 import { plannedCountsInRange } from '../domain/plannedService';
 import { FutureDayScreen } from './FutureDayScreen';
-import { ChevronIcon, ShareIcon } from '../components/icons';
+import { YesterdayScreen } from './YesterdayScreen';
+import { ChevronIcon } from '../components/icons';
 import { ShareSheet, type Shot } from '../components/ShareSheet';
 import { captureScreen } from '../utils/screenshot';
 import { useBackHandler } from '../app/back';
 
 const MAX_MONTHS_AHEAD = 12;
 import { buildMonthGrid, dayCellStatus, shiftMonth } from '../domain/calendar';
-import { dayKey, formatDate, parseDayKey } from '../domain/dayKey';
-import { useCalendarBg, useCalendarTheme } from '../hooks/useCalendarBg';
+import { addDays, dayKey, formatDate, parseDayKey } from '../domain/dayKey';
+import { useCalendarBg, useLoadedCalendarTheme } from '../hooks/useCalendarBg';
 import { isVideoMime } from '../utils/image';
 import { CatStretchScene } from '../components/backgrounds/CatStretchScene';
 import { GrassBloomScene } from '../components/backgrounds/GrassBloomScene';
@@ -32,7 +33,35 @@ import { BUGS } from '../content/bugs';
 import { dayBugId, perfectHabitDays } from '../domain/habitService';
 import './calendar.css';
 
-export function CalendarScreen() {
+const SETTLE_MAX_MS = 1500;
+
+/** Chờ tới khi màn Lịch đã nạp xong và menu nổi đã thu hẳn (ảnh phải giống màn lúc đứng yên), tối đa 1,5 giây. */
+function settled(ready: () => boolean): Promise<void> {
+  const still = () => {
+    const icon = document.querySelector('.fnav__toggle-icon');
+    if (document.querySelector('#fnav-tabs') || icon?.parentElement?.classList.contains('is-open')) return false;
+    const css = icon && getComputedStyle(icon);
+    const video = document.querySelector<HTMLVideoElement>('.bg-scene__video');
+    return ready()
+      && (!css || ((css.transform === 'none' || css.transform === '') && Number(css.opacity || 1) === 1))
+      && (!video || video.readyState >= 2);
+  };
+  return new Promise((resolve) => {
+    let waited = 0;
+    const check = () => {
+      if (still() || waited >= SETTLE_MAX_MS) {
+        resolve();
+        return;
+      }
+      waited += 50;
+      setTimeout(check, 50);
+    };
+    check();
+  });
+}
+
+/** `sharePending`: vừa giữ nút Lịch ở menu nổi, mở bảng chia sẻ rồi gọi `onShareTaken`. */
+export function CalendarScreen({ sharePending = false, onShareTaken }: { sharePending?: boolean; onShareTaken?: () => void } = {}) {
   const { t, lang } = useI18n();
   const deps = useDeps();
   const nav = useNav();
@@ -43,20 +72,30 @@ export function CalendarScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   /** ngày tương lai đang mở (màn giống Hôm nay để lên lịch việc) */
   const [futureDate, setFutureDate] = useState<string | null>(null);
+  /** đang mở màn sửa hôm qua (giữ khoá ngày: qua 4:00 thì nó không còn là hôm qua nữa và màn tự đóng) */
+  const [openedYesterday, setOpenedYesterday] = useState<string | null>(null);
+  const yesterdayKey = addDays(todayKey, -1);
+  const editing = openedYesterday === yesterdayKey;
   const [shot, setShot] = useState<Shot | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
   const cells = useMemo(() => buildMonthGrid(view.year, view.month), [view]);
   const from = formatDate(new Date(view.year, view.month, 1));
   const to = formatDate(new Date(view.year, view.month + 1, 0));
-  const days = useLiveQuery(() => listDaysInRange(deps.db, from, to), [deps.db, from, to]) ?? [];
+  const loadedDays = useLiveQuery(() => listDaysInRange(deps.db, from, to), [deps.db, from, to]);
+  const days = loadedDays ?? [];
   // ngày làm đủ thói quen → côn trùng ghé cây ở ô lịch
   const bugDays = useLiveQuery(() => perfectHabitDays(deps, from, to), [deps, from, to]);
   const bugOf = (key: string) => (bugDays?.has(key) ? dayBugId(byKey.get(key), key, todayKey, BUGS) : null);
-  const plannedCounts = useLiveQuery(() => plannedCountsInRange(deps.db, from, to), [deps.db, from, to]) ?? {};
-  const firstKey = useLiveQuery(() => firstDayKey(deps.db), [deps.db]) ?? null;
+  const loadedCounts = useLiveQuery(() => plannedCountsInRange(deps.db, from, to), [deps.db, from, to]);
+  const plannedCounts = loadedCounts ?? {};
+  const loadedFirst = useLiveQuery(() => firstDayKey(deps.db), [deps.db]);
+  const firstKey = loadedFirst ?? null;
   const userBg = useCalendarBg();
-  const theme = useCalendarTheme();
+  const loadedTheme = useLoadedCalendarTheme();
+  const theme = loadedTheme ?? 'default';
+  const ready = useRef(false);
+  ready.current = !!loadedDays && !!bugDays && !!loadedCounts && loadedFirst !== undefined && !!loadedTheme && (theme !== 'photo' || !!userBg);
   const showBgButton = useLiveQuery(async () => (await getSetting(deps.db, 'showCalendarBgButton')) !== false, [deps.db], true);
   const showNoteDot = useLiveQuery(async () => (await getSetting(deps.db, 'showNoteDot')) !== false, [deps.db], true);
   const photo = theme === 'photo' ? userBg : null;
@@ -76,24 +115,35 @@ export function CalendarScreen() {
   };
   const selectedStatus = selected ? dayCellStatus(selected, byKey.get(selected), todayKey, firstKey) : null;
 
-  /** Ngày đã qua: xem chi tiết (chỉ xem). Hôm nay: sang tab Hôm nay. Tương lai: màn lên lịch. */
+  /** Hôm nay: sang tab Hôm nay. Hôm qua: màn sửa bù. Tương lai: màn lên lịch. Trước nữa: chỉ xem chi tiết. */
   const selectDay = (key: string) => {
     if (key === todayKey) nav('today');
+    else if (key === yesterdayKey) setOpenedYesterday(key);
     else if (key > todayKey) setFutureDate(key);
     else setSelected(key);
   };
 
-  /** Chụp cả màn app đang thấy (trừ dải tab của menu nếu đang trượt vào). */
-  const share = () => {
-    const section = sectionRef.current!;
+  // Giữ nút Lịch: về lưới lịch, mở bảng ngay; ảnh chụp cả màn app khi lịch đã nạp và menu đã thu.
+  useEffect(() => {
+    if (!sharePending) return;
+    onShareTaken?.();
+    setFutureDate(null);
+    setOpenedYesterday(null);
+    setSelected(null);
     setShot({
-      image: captureScreen(section.closest<HTMLElement>('.app') ?? section, '#fnav-tabs'),
+      image: settled(() => ready.current).then(() => {
+        const section = sectionRef.current!;
+        return captureScreen(section.closest<HTMLElement>('.app') ?? section, '#fnav-tabs');
+      }),
       fileName: `garden-${view.year}-${String(view.month + 1).padStart(2, '0')}.png`,
     });
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- một lần cho mỗi lần giữ
+  }, [sharePending]);
 
+  useBackHandler(editing, () => setOpenedYesterday(null), 'screen');
   useBackHandler(futureDate !== null, () => setFutureDate(null), 'screen');
 
+  if (editing) return <YesterdayScreen date={yesterdayKey} onBack={() => setOpenedYesterday(null)} />;
   if (futureDate) return <FutureDayScreen date={futureDate} onBack={() => setFutureDate(null)} />;
 
   return (
@@ -126,13 +176,7 @@ export function CalendarScreen() {
       )}
       <header className={`cal__head card${glass}`} data-testid="calendar-head">
         <button type="button" className="btn btn--round" aria-label={t.calendar.prevMonth} onClick={() => go(-1)}><ChevronIcon dir="left" size={24} /></button>
-        {/* chạm tên tháng để chia sẻ: nút trong suốt phủ lên chữ, chỉ thêm một icon nhỏ, không tốn chỗ của lịch */}
-        <div className="cal__title">
-          <h1 className="screen__title" aria-live="polite">{monthLabel(lang, view.year, view.month)}</h1>
-          <button type="button" className="cal__share" aria-label={t.share.button} title={t.share.button} onClick={share}>
-            <ShareIcon size={18} />
-          </button>
-        </div>
+        <h1 className="screen__title" aria-live="polite">{monthLabel(lang, view.year, view.month)}</h1>
         <button type="button" className="btn btn--round" aria-label={t.calendar.nextMonth} onClick={() => go(1)} disabled={atLastMonth}><ChevronIcon dir="right" size={24} /></button>
       </header>
 

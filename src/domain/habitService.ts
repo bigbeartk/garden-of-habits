@@ -1,10 +1,9 @@
 import type { PlantDB } from '../db/db';
-import { dayKey } from './dayKey';
+import { addDays, dayKey, isEditableDay } from './dayKey';
 import type { DayDeps } from './dayService';
-import { AppError } from './errors';
+import { AppError, LockedDayError } from './errors';
 import { habitReport, isScheduled, stoppedSince } from './habitReport';
 import { bugOdds, legacyBugFor, rollBug, streakBonus, type BugInfo, type DayBugInfo } from './bugOdds';
-import { addDays } from './dayKey';
 import { newId } from './id';
 import { cleanWeekdays } from './templateService';
 import type { Habit, HabitColor } from './types';
@@ -131,14 +130,14 @@ export function dayBugId(record: { date: string; bugId?: string } | undefined, d
 }
 
 /**
- * Hôm nay vừa làm đủ thói quen mà chưa có con → bốc một lần (tỉ lệ theo chuỗi ngày làm đủ trước đó) rồi lưu vào
+ * Hôm nay (hoặc hôm qua khi sửa bù) vừa làm đủ thói quen mà chưa có con → bốc một lần (tỉ lệ theo chuỗi ngày làm đủ trước đó) rồi lưu vào
  * `DayRecord.bugId`; đã có thì giữ (bỏ tick rồi tick lại không đổi con). Trả về id con, hoặc null nếu chưa làm đủ.
  * Đọc hết trước, chỉ ghi trong transaction ngắn (gọi async lồng trong transaction rw từng gây PrematureCommitError).
  */
 export async function ensureDayBug(deps: DayDeps, date: string, bugs: BugInfo[]): Promise<string | null> {
   const { db } = deps;
   const today = dayKey(deps.now());
-  if (date !== today) return null;
+  if (!isEditableDay(date, today)) return null;
   const habits = await listHabits(db);
   if (habits.length === 0) return null;
   const first = habits.reduce((m, h) => (h.startDate < m ? h.startDate : m), habits[0].startDate);
@@ -166,9 +165,9 @@ export async function ensureDayBug(deps: DayDeps, date: string, bugs: BugInfo[])
   });
 }
 
-/** Đảo trạng thái đã làm của hôm nay; trả về true khi vừa tick. */
-export async function toggleHabit(deps: DayDeps, id: string): Promise<boolean> {
-  const date = dayKey(deps.now());
+/** Đảo trạng thái đã làm của hôm nay hoặc hôm qua; trả về true khi vừa tick. */
+export async function toggleHabit(deps: DayDeps, id: string, date = dayKey(deps.now())): Promise<boolean> {
+  if (!isEditableDay(date, dayKey(deps.now()))) throw new LockedDayError(date);
   const { db } = deps;
   return db.transaction('rw', [db.habits, db.habitChecks, db.days], async () => {
     const habit = await db.habits.get(id);
