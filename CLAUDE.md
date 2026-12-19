@@ -159,6 +159,7 @@ Spec `docs/superpowers/specs/2026-12-17-weather-sky-design.md`; `domain/weather.
 - Làm mới sau 20 phút, lỗi thì thử lại sau 10 phút và dùng bản đệm `weatherNow` cùng nơi, cùng ngày. Tắt hoặc chưa chọn thành phố thì **không gọi mạng**.
 - Gọi mạng qua `deps.fetch` (`makeDeps` mặc định từ chối). E2E giả bằng `page.route` **và phải `test.use({ serviceWorkers: 'block' })`**, nếu không request đi vòng qua route và gọi thật.
 - Chụp màu trời phải chờ > 1 giây (`.sky` có `transition: background 1s`).
+- **Hiệu ứng trời phải nhỏ, mảnh** (yêu cầu của chủ repo): sét bình thường ẩn, 9 giây mới loé một tia ~1 giây (`.sky__bolt`, hai tia thay nhau, cùng nhịp `.sky__flash`); nét gió 1,8px, ngắn, ở hai bên chậu.
 
 ### Lịch, ngày tương lai, Khu vườn
 - **Lịch:** mỗi ô ngày mang một trạng thái (`dayCellStatus`):

@@ -71,7 +71,10 @@ function Overcast({ time }: { time: TimeOfDay }) {
   );
 }
 
-/** Mưa thật sự: mây xám kín đầu trời, không thấy mặt trời / trăng. Dông có thêm tia chớp và nháy sáng rất nhẹ. */
+/** Tia sét nhỏ, mảnh, có một nhánh; hai tia thay nhau loé (xem `.sky__bolt`), bình thường ẩn. */
+const BOLTS = ['M66 54 l-6 11 l7 3 l-9 13 l5 3 l-7 12 M67 68 l7 8 l-2 6', 'M334 62 l5 9 l-7 4 l7 11 l-5 3 l4 9 M332 75 l-7 7 l1 5'];
+
+/** Mưa thật sự: mây xám kín đầu trời, không thấy mặt trời / trăng. Dông thì lâu lâu loé một tia sét kèm nháy sáng rất nhẹ. */
 function Rain({ time, kind }: { time: TimeOfDay; kind: Exclude<Wet, 'drizzle'> }) {
   const dark = kind !== 'rain';
   const fill = time === 'evening' ? (dark ? '#5F5C82' : '#77739B') : dark ? '#8E9CB0' : '#AEBBCB';
@@ -80,9 +83,8 @@ function Rain({ time, kind }: { time: TimeOfDay; kind: Exclude<Wet, 'drizzle'> }
       {kind === 'thunder' && <rect className="sky__flash" x={-200} y={0} width={800} height={300} fill="#FFFDE8" />}
       <Drops time={time} kind={kind} />
       {kind === 'thunder' && (
-        <g className="sky__bolt" data-part="bolt" fill="#FFE58A" stroke="#F2B84B" strokeWidth={2} strokeLinejoin="round">
-          <path d="M92 56 L70 98 H86 L76 134 L110 86 H94 L106 56 Z" />
-          <path d="M322 62 L306 92 H318 L310 120 L336 84 H324 L334 62 Z" />
+        <g data-part="bolts" fill="none" stroke={time === 'evening' ? '#FFF3B0' : '#FFF8D0'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          {BOLTS.map((d, i) => <path key={d} className="sky__bolt" d={d} style={{ animationDelay: `${2 + i * 9}s` }} />)}
         </g>
       )}
       <Cloud x={14} y={34} s={1.7} drift={28} fill={fill} />
@@ -92,19 +94,19 @@ function Rain({ time, kind }: { time: TimeOfDay; kind: Exclude<Wet, 'drizzle'> }
   );
 }
 
-const GUSTS = ['M-20 92 H150 q26 0 26 -17 q0 -14 -14 -14 q-11 0 -11 10', 'M120 168 H330 q24 0 24 17 q0 13 -13 13 q-10 0 -10 -9', 'M-10 226 H120 q20 0 20 -14 q0 -11 -11 -11'];
+const GUSTS = ['M18 98 H78 q10 0 10 -7 q0 -6 -6 -6 q-5 0 -5 4', 'M286 128 H352 q9 0 9 7 q0 5 -5 5 q-4 0 -4 -4', 'M30 176 H82 q8 0 8 -6 q0 -5 -5 -5'];
 const LEAVES = [[70, 3.8, 0.9], [112, 4.4, 2.6], [160, 5.2, 1.7], [205, 4.6, 3.1]] as const;
 
-/** Gió: nét gió cuộn chạy qua và vài chiếc lá bay ngang. */
+/** Gió: vài nét gió mảnh, ngắn ở hai bên chậu và mấy chiếc lá nhỏ bay ngang. */
 function Wind({ time }: { time: TimeOfDay }) {
   return (
     <g data-part="wind">
-      <g fill="none" stroke={time === 'evening' ? '#E9E2FF' : '#FFFFFF'} strokeWidth={4} strokeLinecap="round" opacity={0.85}>
+      <g fill="none" stroke={time === 'evening' ? '#E9E2FF' : '#FFFFFF'} strokeWidth={1.8} strokeLinecap="round" opacity={0.85}>
         {GUSTS.map((d, i) => <path key={d} className="sky__gust" d={d} pathLength={100} style={{ animationDelay: `-${i * 1.3}s` }} />)}
       </g>
       {LEAVES.map(([y, seconds, delay]) => (
         <g key={y} className="sky__leaf" style={{ animationDuration: `${seconds}s`, animationDelay: `-${delay}s` }}>
-          <path transform={`translate(60 ${y}) rotate(-25)`} d="M0 0 q8 -9 18 0 q-10 8 -18 0 Z" fill="#8CC56B" stroke="#5B8F45" strokeWidth={1.5} />
+          <path transform={`translate(60 ${y}) rotate(-25) scale(0.6)`} d="M0 0 q8 -9 18 0 q-10 8 -18 0 Z" fill="#8CC56B" stroke="#5B8F45" strokeWidth={1.5} />
         </g>
       ))}
     </g>

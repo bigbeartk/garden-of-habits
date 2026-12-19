@@ -43,8 +43,9 @@
 .sky--evening.sky--fog { background: linear-gradient(180deg, #56567A 0%, #7F7B9C 60%, #B0A9C6 100%); }
 .sky__gust { stroke-dasharray: 60 140; animation: sky-gust 4s ease-in-out infinite; }
 @keyframes sky-gust {
-  from { stroke-dashoffset: 60; }
-  70%, to { stroke-dashoffset: -100; }
+  /* dư 5 ở hai đầu để đầu nét bo tròn không để lại chấm */
+  from { stroke-dashoffset: 65; }
+  70%, to { stroke-dashoffset: -105; }
 }
 .sky__leaf { animation: sky-leaf 4.6s linear infinite; }
 @keyframes sky-leaf {
@@ -53,11 +54,11 @@
   60% { transform: translate(190px, 12px); }
   100% { transform: translate(400px, -8px); }
 }
-/* dông: nháy sáng nhẹ và thưa (mỗi 7 giây), không chớp liên tục */
-.sky__flash { opacity: 0; animation: sky-flash 7s ease-out infinite; }
-.sky__bolt { animation: sky-bolt 7s ease-out infinite; }
-@keyframes sky-flash { 0%, 100% { opacity: 0; } 3% { opacity: 0.35; } 14% { opacity: 0; } }
-@keyframes sky-bolt { 0%, 100% { opacity: 0.55; } 3% { opacity: 1; } 20% { opacity: 0.55; } }
+/* dông: cứ 9 giây loé một tia sét (hai tia thay nhau, mỗi tia 18 giây) trong ~1 giây, kèm nháy sáng nhẹ cùng lúc */
+.sky__flash { opacity: 0; animation: sky-flash 9s 2s ease-out infinite; }
+.sky__bolt { opacity: 0; animation: sky-bolt 18s ease-out infinite; }
+@keyframes sky-flash { 0%, 100% { opacity: 0; } 1.5% { opacity: 0.22; } 11% { opacity: 0; } }
+@keyframes sky-bolt { 0%, 100% { opacity: 0; } 0.8% { opacity: 1; } 3% { opacity: 0.9; } 6% { opacity: 0; } }
 .sky__rain { animation: sky-rain 1.1s linear infinite; }
 @keyframes sky-rain {
   from { transform: translate(0, 0); }
