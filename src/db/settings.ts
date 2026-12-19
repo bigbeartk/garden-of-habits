@@ -1,7 +1,7 @@
 import type { PlantDB } from './db';
 import type { CalendarBg, CalendarTheme, GardenView, MenuIconChoice, PlantSway } from '../domain/types';
 import type { Lang } from '../i18n/lang';
-import type { WeatherNow, WeatherPlace } from '../domain/weather';
+import type { WeatherChoice, WeatherNow, WeatherPlace } from '../domain/weather';
 
 export interface SettingsShape {
   calendarBg: CalendarBg;
@@ -24,9 +24,11 @@ export interface SettingsShape {
   gardenOnlyPlanted: boolean;
   /** màn Khu vườn tách ngày cây đặc biệt thành luống riêng (mặc định: không) */
   gardenSeparateSpecial: boolean;
-  /** bầu trời theo thời tiết thật (mặc định: có; chỉ chạy khi đã chọn thành phố) */
+  /** bầu trời theo thời tiết thật (mặc định: có; cần chọn thành phố hoặc tự chọn kiểu trời) */
   showWeather: boolean;
   weatherPlace: WeatherPlace;
+  /** kiểu trời ở màn Hôm nay; không có = 'auto' (theo thành phố) */
+  weatherChoice: WeatherChoice;
   /** bộ nhớ đệm thời tiết, không sao lưu */
   weatherNow: WeatherNow;
   lastBackupAt: number;

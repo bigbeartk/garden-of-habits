@@ -3,11 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 // không gọi Open-Meteo thật; service worker phải chặn, nếu không request đi vòng qua page.route
 test.use({ serviceWorkers: 'block' });
 
-async function mockWeather(page: Page, code: number) {
+async function mockWeather(page: Page, code: number, more: Record<string, number> = {}) {
   await page.route('https://geocoding-api.open-meteo.com/**', (route) => route.fulfill({
     json: { results: [{ name: 'Đà Nẵng', admin1: 'Đà Nẵng', country: 'Việt Nam', latitude: 16.07, longitude: 108.22 }] },
   }));
-  await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({ json: { current: { weather_code: code } } }));
+  await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({ json: { current: { weather_code: code, ...more } } }));
 }
 
 async function goTab(page: Page, name: string) {
@@ -60,22 +60,46 @@ test('bật thời tiết ngay ở Hôm nay: chưa có thành phố thì mở b�
   await expect(page.getByTestId('sky')).not.toHaveAttribute('data-weather', /./);
 });
 
-// ảnh soát hình: 3 kiểu trời × 4 buổi
-for (const [kind, code] of [['clear', 0], ['cloudy', 3], ['rain', 63]] as const) {
-  for (const hour of [8, 12, 16, 21]) {
-    test(`trời ${kind} lúc ${hour}h`, async ({ page }) => {
-      await page.clock.setFixedTime(new Date(2026, 9, 2, hour, 0));
-      await mockWeather(page, code);
-      await page.goto('./');
-      await goTab(page, 'Cài đặt');
-      await page.getByRole('button', { name: 'Chọn thành phố' }).click();
-      await page.getByRole('searchbox').fill('Đà Nẵng');
-      await page.getByRole('button', { name: 'Tìm', exact: true }).click();
-      await page.getByRole('button', { name: /Đà Nẵng/ }).click();
-      await goTab(page, 'Hôm nay');
-      await expect(page.getByTestId('sky')).toHaveAttribute('data-weather', kind);
-      await page.waitForTimeout(1500); // màu trời chuyển mất 1 giây
+test('mã mưa phùn nhưng trời nắng mạnh thì hiện trời quang', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 9, 2, 12, 0));
+  await mockWeather(page, 53, { interval: 900, precipitation: 0.13, cloud_cover: 84, is_day: 1, shortwave_radiation: 704, terrestrial_radiation: 1073 });
+  await page.goto('./');
+  await goTab(page, 'Cài đặt');
+  await page.getByRole('button', { name: 'Chọn thành phố' }).click();
+  await page.getByRole('searchbox').fill('Đà Nẵng');
+  await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+  await page.getByRole('button', { name: /Đà Nẵng/ }).click();
+  await goTab(page, 'Hôm nay');
+  await expect(page.getByTestId('sky')).toHaveAttribute('data-weather', 'clear');
+});
+
+// chọn từng kiểu ngay ở Hôm nay (không cần thành phố, không gọi mạng) + ảnh soát hình 8 kiểu × 4 buổi
+const KINDS = {
+  clear: 'Trời quang', cloudy: 'Nhiều mây', windy: 'Có gió', fog: 'Sương mù', drizzle: 'Mưa phùn', rain: 'Mưa', heavy: 'Mưa to', thunder: 'Dông',
+};
+for (const hour of [8, 12, 16, 21]) {
+  test(`tự chọn 8 kiểu trời lúc ${hour}h`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.clock.setFixedTime(new Date(2026, 9, 2, hour, 0));
+    let calls = 0;
+    await page.route('https://api.open-meteo.com/**', (route) => { calls++; return route.abort(); });
+    await page.goto('./');
+    await goTab(page, 'Hôm nay');
+    const sky = page.getByTestId('sky');
+    for (const [kind, name] of Object.entries(KINDS)) {
+      await page.getByRole('button', { name: 'Mở tuỳ chọn hiển thị' }).click();
+      await page.getByRole('button', { name: /^Chọn thời tiết:/ }).click();
+      await page.getByRole('radio', { name, exact: true }).click();
+      await expect(sky).toHaveAttribute('data-weather', kind);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.locator('#sky-options-tray')).toHaveCount(0);
+      // màu trời chuyển dần trong 1 giây
+      await page.waitForFunction(() => document.querySelector('.sky')!.getAnimations().length === 0);
       await page.screenshot({ path: `test-results/weather/${kind}-${hour}.png` });
-    });
-  }
+    }
+    await page.reload();
+    await goTab(page, 'Hôm nay');
+    await expect(sky).toHaveAttribute('data-weather', 'thunder');
+    expect(calls).toBe(0);
+  });
 }

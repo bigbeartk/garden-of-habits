@@ -6,11 +6,12 @@ import { useI18n } from '../i18n/I18nProvider';
 import { errorText } from '../i18n/errors';
 import { openExternal } from '../platform';
 import { SettingSwitch } from './SettingSwitch';
+import { WeatherPicker } from './WeatherPicker';
 import { WeatherPlaceSheet, around } from './WeatherPlaceSheet';
 
 const SOURCE_URL = 'https://open-meteo.com/';
 
-/** Thẻ Thời tiết trong Cài đặt: bật/tắt bầu trời theo thời tiết và chọn thành phố. */
+/** Thẻ Thời tiết trong Cài đặt: bật/tắt hiệu ứng, chọn kiểu trời (theo khu vực hoặc cố định) và thành phố. */
 export function WeatherCard({ onError = () => {} }: { onError?: (msg: string) => void }) {
   const { t } = useI18n();
   const deps = useDeps();
@@ -28,6 +29,7 @@ export function WeatherCard({ onError = () => {} }: { onError?: (msg: string) =>
     <div className="card settings__section" data-testid="weather-card">
       <h2>{t.weather.title}</h2>
       <SettingSwitch settingKey="showWeather" label={t.weather.show} onError={onError} />
+      <WeatherPicker onError={onError} onPick={(needsPlace) => { if (needsPlace) setOpen(true); }} />
       {place !== undefined && (
         <p className="muted weather__place">
           {place ? [place.name, around(place)].filter(Boolean).join(', ') : t.weather.none}

@@ -681,3 +681,26 @@ describe('thời tiết trong sao lưu', () => {
     expect(await getSetting(dst, 'weatherPlace')).toBeUndefined();
   });
 });
+
+describe('sao lưu kiểu trời tự chọn', () => {
+  it('thay thế theo file; gộp chỉ lấy khi máy chưa chọn; kiểu lạ thì báo lỗi', async () => {
+    const src = makeDb();
+    await setSetting(src, 'weatherChoice', 'fog');
+    const text = serializeBackup(await createBackup(src, 1));
+    const r = parseBackup(text);
+    if (!r.ok) throw new Error(r.error);
+    const mine = makeDb();
+    await restoreBackup(mine, r.backup, 'merge');
+    expect(await getSetting(mine, 'weatherChoice')).toBe('fog');
+    await setSetting(mine, 'weatherChoice', 'windy');
+    await restoreBackup(mine, r.backup, 'merge');
+    expect(await getSetting(mine, 'weatherChoice')).toBe('windy');
+    await restoreBackup(mine, r.backup, 'replace');
+    expect(await getSetting(mine, 'weatherChoice')).toBe('fog');
+    const old = parseBackup(serializeBackup(await createBackup(makeDb(), 1)));
+    if (!old.ok) throw new Error(old.error);
+    await restoreBackup(mine, old.backup, 'replace');
+    expect(await getSetting(mine, 'weatherChoice')).toBeUndefined();
+    expect(parseBackup(text.replace('"fog"', '"lava"')).ok).toBe(false);
+  });
+});

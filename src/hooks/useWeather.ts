@@ -14,10 +14,13 @@ export function useWeather(now: Date): WeatherKind | null {
   const deps = useDeps();
   // đọc song song: await nối tiếp trong liveQuery dễ mất dấu bảng đọc sau
   const state = useLiveQuery(async () => {
-    const [on, place, cache] = await Promise.all([
+    const [on, place, cache, choice] = await Promise.all([
       getSetting(deps.db, 'showWeather'), getSetting(deps.db, 'weatherPlace'), getSetting(deps.db, 'weatherNow'),
+      getSetting(deps.db, 'weatherChoice'),
     ]);
-    return { place: on === false ? undefined : place, cache };
+    // tự chọn kiểu trời thì không cần nơi nào, nên cũng không gọi mạng
+    const fixed = on !== false && choice && choice !== 'auto' ? choice : null;
+    return { place: on === false || fixed ? undefined : place, cache, fixed };
   }, [deps.db]);
   const place = state?.place;
   const cache = state?.cache;
@@ -38,5 +41,6 @@ export function useWeather(now: Date): WeatherKind | null {
       });
   }, [deps, place, cache, now]);
 
+  if (state?.fixed) return state.fixed;
   return place ? cacheFor(cache, place, now) : null;
 }

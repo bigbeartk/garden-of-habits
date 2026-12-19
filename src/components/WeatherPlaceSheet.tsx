@@ -43,7 +43,8 @@ export function WeatherPlaceSheet({ open, onClose, onError }: { open: boolean; o
 
   function choose(p: WeatherPlace) {
     close();
-    setSetting(deps.db, 'weatherPlace', p).catch((e) => onError(errorText(e, t)));
+    // chọn thành phố nghĩa là muốn theo thời tiết thật ở đó
+    Promise.all([setSetting(deps.db, 'weatherPlace', p), setSetting(deps.db, 'weatherChoice', 'auto')]).catch((e) => onError(errorText(e, t)));
   }
 
   return (

@@ -1,3 +1,4 @@
+import type { WeatherChoice } from '../domain/weather';
 import type { CalendarTheme, MenuIconChoice } from '../domain/types';
 import type { BugRarity } from '../content/bugs';
 import type { TimeOfDay } from '../domain/timeOfDay';
@@ -319,6 +320,13 @@ export const vi = {
     searching: 'Đang tìm…',
     notFound: 'Không tìm thấy thành phố nào.',
     failed: 'Không tìm được. Kiểm tra mạng rồi thử lại nhé.',
+    pickTitle: 'Chọn thời tiết',
+    pickShort: 'Kiểu trời',
+    pick: (kind: string) => `Chọn thời tiết: ${kind}`,
+    kinds: {
+      auto: 'Theo khu vực', clear: 'Trời quang', cloudy: 'Nhiều mây', windy: 'Có gió', fog: 'Sương mù',
+      drizzle: 'Mưa phùn', rain: 'Mưa', heavy: 'Mưa to', thunder: 'Dông',
+    } as Record<WeatherChoice, string>,
   },
   install: {
     title: 'Cài app lên màn hình chính',

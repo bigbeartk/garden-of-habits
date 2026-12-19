@@ -96,3 +96,11 @@
   width: 100%; min-height: 44px; padding: 8px 14px; text-align: left; cursor: pointer; overflow-wrap: anywhere;
   border: 2px solid var(--cocoa); border-radius: var(--radius-md); background: var(--cream); box-shadow: var(--shadow-pop);
 }
+
+/* lưới chọn kiểu trời (Cài đặt và bảng ở Hôm nay) */
+.weather__kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.weather__kind {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 2px; cursor: pointer;
+  border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--cream); font-size: 0.82rem; font-weight: 700; line-height: 1.15;
+}
+.weather__kind.is-selected { border-color: var(--cocoa); background: var(--mint); }

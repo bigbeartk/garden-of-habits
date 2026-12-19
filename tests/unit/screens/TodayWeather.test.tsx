@@ -110,4 +110,23 @@ describe('tuỳ chọn trên trời: công tắc thời tiết', () => {
     fireEvent.pointerDown(sky());
     expect(await screen.findByRole('button', { name: 'Mở tuỳ chọn hiển thị' })).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('tự chọn kiểu trời: hiện ngay, không gọi mạng; công tắc tắt/bật vẫn chạy', async () => {
+    const f = reply(0);
+    const deps = await setup(f);
+    renderWithDeps(<TodayScreen />, deps);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở tuỳ chọn hiển thị' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Chọn thời tiết: Theo khu vực' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mưa to' }));
+    await waitFor(() => expect(sky()).toHaveAttribute('data-weather', 'heavy'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const sw = await openTray();
+    expect(sw).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Chọn thời tiết: Mưa to' })).toBeInTheDocument();
+    fireEvent.click(sw);
+    await waitFor(() => expect(sky()).not.toHaveAttribute('data-weather'));
+    fireEvent.click(sw);
+    await waitFor(() => expect(sky()).toHaveAttribute('data-weather', 'heavy'));
+    expect(f).not.toHaveBeenCalled();
+  });
 });

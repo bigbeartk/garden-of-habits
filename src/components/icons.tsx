@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { MenuIconKind } from '../domain/types';
+import type { WeatherChoice } from '../domain/weather';
 
 /**
  * Bộ icon SVG tự vẽ, phong cách sticker chibi (viền cocoa, màu pastel, nét bo tròn).
@@ -473,6 +474,45 @@ export function WeatherIcon({ size, off }: { size?: number; off?: boolean }) {
       <path d="M20 1.8 V2.6 M29.2 11 H28.4 M26.5 4.5 L26 5 M13.5 4.5 L14 5" {...STROKE} />
       <path d="M9 26 a5 5 0 0 1 -0.6 -9.9 a6.5 6.5 0 0 1 12.4 -0.6 a5.3 5.3 0 0 1 1.7 10.5 Z" fill="#D4ECFF" {...STROKE} />
       {off && <path d="M5 5 L27 27" stroke="#E86A7E" strokeWidth={2.6} strokeLinecap="round" />}
+    </Svg>
+  );
+}
+
+const DROP = { stroke: '#5E8FC4', strokeWidth: 2.4, strokeLinecap: 'round' } as const;
+
+/** Icon của từng kiểu trời trong bảng chọn; 'auto' = ghim bản đồ */
+export function WeatherKindIcon({ kind, size }: { kind: WeatherChoice; size?: number }) {
+  const cloud = (dy: number, fill: string) => (
+    <path transform={`translate(0 ${dy})`} d="M9 22 a5 5 0 0 1 -0.6 -9.9 a7.4 7.4 0 0 1 14.1 -0.6 a5.4 5.4 0 0 1 0.8 10.5 Z" fill={fill} {...STROKE} />
+  );
+  return (
+    <Svg name={`weather-${kind}`} size={size}>
+      {kind === 'auto' && (
+        <>
+          <path d="M16 29 C10 21.5 6.5 17.5 6.5 12.5 a9.5 9.5 0 0 1 19 0 C25.5 17.5 22 21.5 16 29 Z" fill="#FFD6DE" {...STROKE} />
+          <circle cx={16} cy={12.5} r={3.8} fill="#FFFDFB" {...STROKE} />
+        </>
+      )}
+      {kind === 'clear' && (
+        <>
+          <circle cx={16} cy={16} r={6.5} fill="#FFE58A" {...STROKE} />
+          <path d="M16 3.5 V6 M16 26 V28.5 M3.5 16 H6 M26 16 H28.5 M7.2 7.2 L9 9 M23 23 L24.8 24.8 M24.8 7.2 L23 9 M9 23 L7.2 24.8" {...STROKE} />
+        </>
+      )}
+      {kind === 'cloudy' && cloud(2, '#D4ECFF')}
+      {kind === 'windy' && (
+        <path d="M4 12 H18 a4 4 0 1 0 -4 -4 M4 17.5 H25 a3.6 3.6 0 1 1 -3.6 3.6 M4 23 H13 a3 3 0 1 1 -3 3" fill="none" {...STROKE} />
+      )}
+      {kind === 'fog' && (
+        <>
+          {cloud(-4, '#EDEBF2')}
+          <path d="M5 22.5 H27 M8 27 H24" {...STROKE} />
+        </>
+      )}
+      {kind === 'drizzle' && <>{cloud(-3, '#D4ECFF')}<path d="M11 23.5 l-0.6 2 M16.5 25 l-0.6 2 M22 23.5 l-0.6 2" {...DROP} /></>}
+      {kind === 'rain' && <>{cloud(-3, '#C9DCF2')}<path d="M11 23 l-1.4 5 M16.5 23 l-1.4 5 M22 23 l-1.4 5" {...DROP} /></>}
+      {kind === 'heavy' && <>{cloud(-4, '#A9B7CB')}<path d="M9 21.5 l-2.2 7.5 M14 21.5 l-2.2 7.5 M19 21.5 l-2.2 7.5 M24 21.5 l-2.2 7.5" {...DROP} /></>}
+      {kind === 'thunder' && <>{cloud(-4, '#A9B7CB')}<path d="M17.5 16 L12.5 23.5 H16 L14 29.5 L21 21 H17 L19.5 16 Z" fill="#FFE58A" {...STROKE} strokeWidth={1.8} /></>}
     </Svg>
   );
 }

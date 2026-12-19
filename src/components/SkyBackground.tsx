@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { TimeOfDay } from '../domain/timeOfDay';
 import type { WeatherKind } from '../domain/weather';
 import { useI18n } from '../i18n/I18nProvider';
@@ -33,8 +33,31 @@ const STARS: [number, number][] = [[40, 40], [90, 90], [150, 30], [220, 80], [60
 /** Chỗ mặt trời / trăng của từng buổi: trời nhiều mây thì một đám mây che một phần. */
 const BODY_AT: Record<TimeOfDay, [number, number]> = { morning: [62, 80], noon: [196, 52], afternoon: [318, 165], evening: [296, 68] };
 
-/** [x, y] các hạt mưa trong một ô cao 300. Ô thứ hai nằm trên, lệch phải 90: trượt (-90, 300) là trùng khít, lặp liền mạch. */
-const DROPS: [number, number][] = Array.from({ length: 44 }, (_, i) => [(i * 73 + 11) % 480, (i * 127 + 29) % 300]);
+type Wet = 'drizzle' | 'rain' | 'heavy' | 'thunder';
+/** Độ dày và dáng hạt mưa; `drop` phải cùng hướng trượt (-90, 300). */
+const WET: Record<Wet, { count: number; drop: string; width: number; seconds: number; opacity: number }> = {
+  drizzle: { count: 30, drop: 'l-1.5 5', width: 1.5, seconds: 2.2, opacity: 0.55 },
+  rain: { count: 44, drop: 'l-3 10', width: 2, seconds: 1.1, opacity: 0.6 },
+  heavy: { count: 84, drop: 'l-5.1 17', width: 2.4, seconds: 0.7, opacity: 0.65 },
+  thunder: { count: 64, drop: 'l-4.5 15', width: 2.2, seconds: 0.8, opacity: 0.6 },
+};
+/** [x, y] hạt thứ i trong một ô cao 300. Ô thứ hai nằm trên, lệch phải 90: trượt (-90, 300) là trùng khít, lặp liền mạch. */
+// Dãy R2 (tỉ lệ vàng hai chiều) rải đều mà không thành hàng như phép nhân rồi chia dư.
+const dropAt = (i: number): [number, number] => [Math.round(((i * 0.7549 + 0.1) % 1) * 480), Math.round(((i * 0.5698 + 0.3) % 1) * 300)];
+
+function Drops({ time, kind }: { time: TimeOfDay; kind: Wet }) {
+  const w = WET[kind];
+  return (
+    <g data-part="rain" stroke={time === 'evening' ? '#D8E6FF' : '#6F93BD'} strokeWidth={w.width} strokeLinecap="round" opacity={w.opacity}>
+      <g className="sky__rain" style={{ animationDuration: `${w.seconds}s` }}>
+        {[[0, 0], [90, -300]].map(([dx, dy]) => Array.from({ length: w.count }, (_, i) => {
+          const [x, y] = dropAt(i);
+          return <path key={`${i}-${dy}`} d={`M${x + dx} ${y + dy}${w.drop}`} />;
+        }))}
+      </g>
+    </g>
+  );
+}
 
 function Overcast({ time }: { time: TimeOfDay }) {
   const [x, y] = BODY_AT[time];
@@ -48,15 +71,20 @@ function Overcast({ time }: { time: TimeOfDay }) {
   );
 }
 
-function Rain({ time }: { time: TimeOfDay }) {
-  const fill = time === 'evening' ? '#77739B' : '#AEBBCB';
+/** Mưa thật sự: mây xám kín đầu trời, không thấy mặt trời / trăng. Dông có thêm tia chớp và nháy sáng rất nhẹ. */
+function Rain({ time, kind }: { time: TimeOfDay; kind: Exclude<Wet, 'drizzle'> }) {
+  const dark = kind !== 'rain';
+  const fill = time === 'evening' ? (dark ? '#5F5C82' : '#77739B') : dark ? '#8E9CB0' : '#AEBBCB';
   return (
     <>
-      <g data-part="rain" stroke={time === 'evening' ? '#D8E6FF' : '#6F93BD'} strokeWidth={2} strokeLinecap="round" opacity={0.6}>
-        <g className="sky__rain">
-          {[[0, 0], [90, -300]].map(([dx, dy]) => DROPS.map(([x, y]) => <path key={`${x}-${y}-${dy}`} d={`M${x + dx} ${y + dy}l-3 10`} />))}
+      {kind === 'thunder' && <rect className="sky__flash" x={-200} y={0} width={800} height={300} fill="#FFFDE8" />}
+      <Drops time={time} kind={kind} />
+      {kind === 'thunder' && (
+        <g className="sky__bolt" data-part="bolt" fill="#FFE58A" stroke="#F2B84B" strokeWidth={2} strokeLinejoin="round">
+          <path d="M92 56 L70 98 H86 L76 134 L110 86 H94 L106 56 Z" />
+          <path d="M322 62 L306 92 H318 L310 120 L336 84 H324 L334 62 Z" />
         </g>
-      </g>
+      )}
       <Cloud x={14} y={34} s={1.7} drift={28} fill={fill} />
       <Cloud x={160} y={20} s={1.5} drift={22} fill={fill} />
       <Cloud x={296} y={44} s={1.8} drift={25} fill={fill} />
@@ -64,15 +92,57 @@ function Rain({ time }: { time: TimeOfDay }) {
   );
 }
 
+const GUSTS = ['M-20 92 H150 q26 0 26 -17 q0 -14 -14 -14 q-11 0 -11 10', 'M120 168 H330 q24 0 24 17 q0 13 -13 13 q-10 0 -10 -9', 'M-10 226 H120 q20 0 20 -14 q0 -11 -11 -11'];
+const LEAVES = [[70, 3.8, 0.9], [112, 4.4, 2.6], [160, 5.2, 1.7], [205, 4.6, 3.1]] as const;
+
+/** Gió: nét gió cuộn chạy qua và vài chiếc lá bay ngang. */
+function Wind({ time }: { time: TimeOfDay }) {
+  return (
+    <g data-part="wind">
+      <g fill="none" stroke={time === 'evening' ? '#E9E2FF' : '#FFFFFF'} strokeWidth={4} strokeLinecap="round" opacity={0.85}>
+        {GUSTS.map((d, i) => <path key={d} className="sky__gust" d={d} pathLength={100} style={{ animationDelay: `-${i * 1.3}s` }} />)}
+      </g>
+      {LEAVES.map(([y, seconds, delay]) => (
+        <g key={y} className="sky__leaf" style={{ animationDuration: `${seconds}s`, animationDelay: `-${delay}s` }}>
+          <path transform={`translate(60 ${y}) rotate(-25)`} d="M0 0 q8 -9 18 0 q-10 8 -18 0 Z" fill="#8CC56B" stroke="#5B8F45" strokeWidth={1.5} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Sương: những cụm trắng mờ viền tan dần, trôi ngang; mặt trời / trăng phía sau nhạt đi. */
+const MIST = [[40, 40, 230, 40, 0.6], [330, 85, 250, 46, 0.7], [90, 140, 270, 52, 0.8], [320, 195, 270, 56, 0.9], [130, 255, 320, 70, 1]] as const;
+
+function Fog({ time }: { time: TimeOfDay }) {
+  const id = `fog-${useId()}`;
+  const fill = time === 'evening' ? '#CFC8E6' : '#FFFFFF';
+  return (
+    <g data-part="fog">
+      <radialGradient id={id}>
+        <stop offset="0" stopColor={fill} stopOpacity={0.95} />
+        <stop offset="0.5" stopColor={fill} stopOpacity={0.6} />
+        <stop offset="1" stopColor={fill} stopOpacity={0} />
+      </radialGradient>
+      <rect x={-200} y={0} width={800} height={300} fill={fill} opacity={0.25} />
+      {MIST.map(([cx, cy, rx, ry, opacity], i) => (
+        <g key={cy} className="sky__cloud" style={{ animationDuration: `${12 + i * 2}s`, animationDirection: i % 2 ? 'alternate-reverse' : 'alternate' }}>
+          <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${id})`} opacity={opacity} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 function SkyDecor({ time, weather }: { time: TimeOfDay; weather: WeatherKind | null }) {
-  if (weather === 'rain') {
+  if (weather === 'rain' || weather === 'heavy' || weather === 'thunder') {
     return (
       <svg className="sky__decor" viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <Rain time={time} />
+        <Rain time={time} kind={weather} />
       </svg>
     );
   }
-  const stars = weather === 'cloudy' ? STARS.filter((_, i) => i % 2 === 0) : STARS;
+  const stars = weather === 'cloudy' || weather === 'drizzle' || weather === 'fog' ? STARS.filter((_, i) => i % 2 === 0) : STARS;
   return (
     <svg className="sky__decor" viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       {time === 'morning' && (
@@ -109,7 +179,10 @@ function SkyDecor({ time, weather }: { time: TimeOfDay; weather: WeatherKind | n
           ))}
         </>
       )}
-      {weather === 'cloudy' && <Overcast time={time} />}
+      {weather === 'drizzle' && <Drops time={time} kind="drizzle" />}
+      {(weather === 'cloudy' || weather === 'drizzle') && <Overcast time={time} />}
+      {weather === 'windy' && <Wind time={time} />}
+      {weather === 'fog' && <Fog time={time} />}
     </svg>
   );
 }

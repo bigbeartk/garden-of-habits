@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { WeatherCard } from '../../../src/components/WeatherCard';
 import { getSetting, setSetting } from '../../../src/db/settings';
 import { makeDeps, renderWithDeps } from '../helpers';
@@ -59,5 +59,31 @@ describe('thẻ Thời tiết', () => {
     renderWithDeps(<WeatherCard />, deps);
     fireEvent.click(await screen.findByRole('switch', { name: 'Hiệu ứng thời tiết' }));
     await waitFor(async () => expect(await getSetting(deps.db, 'showWeather')).toBe(false));
+  });
+
+  it('chọn một kiểu trời: lưu lại và bật hiệu ứng, không cần thành phố', async () => {
+    const { deps } = makeDeps();
+    await setSetting(deps.db, 'showWeather', false);
+    renderWithDeps(<WeatherCard />, deps);
+    const group = await screen.findByRole('radiogroup', { name: 'Chọn thời tiết' });
+    expect(within(group).getAllByRole('radio')).toHaveLength(9);
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Theo khu vực' })).toBeChecked());
+    fireEvent.click(within(group).getByRole('radio', { name: 'Sương mù' }));
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Sương mù' })).toBeChecked());
+    expect(await getSetting(deps.db, 'weatherChoice')).toBe('fog');
+    expect(await getSetting(deps.db, 'showWeather')).toBe(true);
+  });
+
+  it('chọn Theo khu vực khi chưa có thành phố thì mở bảng thành phố; chọn thành phố thì về theo khu vực', async () => {
+    const { deps } = makeDeps();
+    deps.fetch = vi.fn(async () => ok([hit('Huế', 16)]));
+    await setSetting(deps.db, 'weatherChoice', 'rain');
+    renderWithDeps(<WeatherCard />, deps);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Theo khu vực' }));
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Tên thành phố' }), { target: { value: 'Huế' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tìm' }));
+    await setSetting(deps.db, 'weatherChoice', 'rain');
+    fireEvent.click(await screen.findByRole('button', { name: /Huế/ }));
+    await waitFor(async () => expect(await getSetting(deps.db, 'weatherChoice')).toBe('auto'));
   });
 });

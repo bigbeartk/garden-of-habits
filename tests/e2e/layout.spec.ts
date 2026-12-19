@@ -228,7 +228,13 @@ test('Hôm nay: hàng 4 nút hiện đủ, danh sách đủ cao, việc cuối k
   expect(tray.y, 'dải tuỳ chọn lấn vùng tai thỏ').toBeGreaterThanOrEqual(inset.top);
   await expectFits(page, 'Hôm nay · tuỳ chọn mở');
   await shot(page, 'today-options');
-  await page.getByRole('button', { name: 'Thu tuỳ chọn hiển thị' }).click();
+  await page.getByRole('button', { name: /^Chọn thời tiết:/ }).click();
+  await expect(page.getByRole('radio', { name: 'Dông' })).toBeVisible();
+  await expect(page.locator('#sky-options-tray')).toHaveCount(0);
+  await expectFits(page, 'Bảng kiểu trời');
+  await shot(page, 'weather-kinds');
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // cuộn tới cuối: việc cuối cùng không nằm dưới nút menu
   await page.locator('.today__list').evaluate((el) => (el.scrollTop = el.scrollHeight));

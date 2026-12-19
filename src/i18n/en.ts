@@ -307,6 +307,13 @@ export const en: Messages = {
     searching: 'Searching…',
     notFound: 'No city found.',
     failed: "Couldn't search. Check your connection and try again.",
+    pickTitle: 'Choose the weather',
+    pickShort: 'Sky',
+    pick: (kind) => `Choose the weather: ${kind}`,
+    kinds: {
+      auto: 'My area', clear: 'Clear', cloudy: 'Cloudy', windy: 'Windy', fog: 'Foggy',
+      drizzle: 'Drizzle', rain: 'Rain', heavy: 'Heavy rain', thunder: 'Thunder',
+    },
   },
   install: {
     title: 'Install the app on your Home Screen',

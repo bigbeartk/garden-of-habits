@@ -1,5 +1,10 @@
 # Bầu trời theo thời tiết thật
 
+> **Cập nhật 2026-12-19** (thay các phần tương ứng bên dưới): app từng hiện mưa khi Đà Nẵng đang nắng, vì mã thời tiết là của mô hình dự báo.
+> - 8 kiểu: `clear`, `cloudy`, `windy`, `fog`, `drizzle`, `rain`, `heavy`, `thunder`. `kindOf` ưu tiên lượng mưa (mm/giờ) và bức xạ mặt trời hơn mã WMO.
+> - Làm mới sau 20 phút.
+> - Người dùng tự chọn được một kiểu (`weatherChoice`, giữ tới khi đổi, không gọi mạng) hoặc "Theo khu vực" (`auto`).
+
 Trạng thái: đã duyệt 2026-12-17.
 
 ## Mục đích

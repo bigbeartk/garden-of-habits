@@ -1,3 +1,4 @@
+import { WEATHER_KINDS } from '../domain/weather';
 import { z } from 'zod';
 import { SCHEMA_VERSION, type PlantDB } from './db';
 import { deleteSetting, getSetting, setSetting, BOOLEAN_SETTINGS, type BooleanSetting } from './settings';
@@ -109,6 +110,7 @@ const BackupSchema = z.object({
   showHabitStrip: z.boolean().optional(),
   showWeather: z.boolean().optional(),
   weatherPlace: z.object({ name: z.string(), region: z.string(), country: z.string(), lat: z.number(), lon: z.number() }).optional(), // file cũ chưa có
+  weatherChoice: z.enum(['auto', ...WEATHER_KINDS]).optional(), // kiểu trời tự chọn; file cũ chưa có
   gardenOnlyPlanted: z.boolean().optional(),
   gardenSeparateSpecial: z.boolean().optional(),
   unlockedSpecials: z.array(z.string()).optional(), // cây đặc biệt đã mở khoá; file cũ chưa có
@@ -165,6 +167,7 @@ export async function createBackup(db: PlantDB, now: number): Promise<BackupFile
     const unlockedPlants = await getSetting(db, 'unlockedPlants');
     const language = await getSetting(db, 'language');
     const weatherPlace = await getSetting(db, 'weatherPlace');
+    const weatherChoice = await getSetting(db, 'weatherChoice');
     const switches: Partial<Record<BooleanSetting, boolean>> = {};
     for (const key of BOOLEAN_SETTINGS) {
       const v = await getSetting(db, key);
@@ -191,6 +194,7 @@ export async function createBackup(db: PlantDB, now: number): Promise<BackupFile
       ...(unlockedPlants ? { unlockedPlants } : {}),
       ...(language ? { language } : {}),
       ...(weatherPlace ? { weatherPlace } : {}),
+      ...(weatherChoice ? { weatherChoice } : {}),
       ...switches,
     };
   });
@@ -265,6 +269,8 @@ export async function restoreBackup(db: PlantDB, backup: BackupFile, mode: Resto
       else await deleteSetting(db, 'unlockedPlants');
       if (backup.weatherPlace) await setSetting(db, 'weatherPlace', backup.weatherPlace);
       else await deleteSetting(db, 'weatherPlace');
+      if (backup.weatherChoice) await setSetting(db, 'weatherChoice', backup.weatherChoice);
+      else await deleteSetting(db, 'weatherChoice');
       // file không có ngôn ngữ (file cũ): giữ ngôn ngữ đang dùng, đừng xoá về mặc định
       if (backup.language) await setSetting(db, 'language', backup.language);
       for (const key of BOOLEAN_SETTINGS) {
@@ -324,6 +330,7 @@ export async function restoreBackup(db: PlantDB, backup: BackupFile, mode: Resto
         await setSetting(db, 'unlockedPlants', [...new Set([...mine, ...backup.unlockedPlants])]);
       }
       if (backup.weatherPlace && !(await getSetting(db, 'weatherPlace'))) await setSetting(db, 'weatherPlace', backup.weatherPlace);
+      if (backup.weatherChoice && !(await getSetting(db, 'weatherChoice'))) await setSetting(db, 'weatherChoice', backup.weatherChoice);
       if (backup.language && (await getSetting(db, 'language')) === undefined) await setSetting(db, 'language', backup.language);
       for (const key of BOOLEAN_SETTINGS) {
         const v = backup[key];
